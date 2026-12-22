@@ -124,7 +124,7 @@ if (maps.length > 0) fail(`dist/ ships ${maps.length} source map(s)`);
 // 8. Required metadata on EVERY page, not just the index, and each canonical on the canonical
 //    host and distinct. A second page that silently inherits the first page's canonical tells
 //    search engines the two are the same document.
-const site = 'https://www.raymondkbakerjr.com';
+const site = 'https://raybaker.dev';
 const canonicals = new Map();
 for (const file of html) {
   const doc = await readFile(file, 'utf8');

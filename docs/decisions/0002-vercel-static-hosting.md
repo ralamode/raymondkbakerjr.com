@@ -5,6 +5,10 @@ Cloudflare Pages, which was replaced before any code was written **Relates:**
 [ADR-0001](./0001-astro-static-first.md) (what is being served),
 [ADR-0003](./0003-defer-contact-form.md) (why nothing dynamic is deployed)
 
+> **Amendment, 2026-12-22.** The custom domain is now `raybaker.dev`, with the apex canonical and
+> `www` redirecting to it. `raymondkbakerjr.com` and its `www` redirect permanently to the new
+> domain, so existing links keep working. The hosting decision is unchanged.
+
 ## Context
 
 The site is a static build (`dist/`) behind a custom domain, `raymondkbakerjr.com`. It needs HTTPS,
