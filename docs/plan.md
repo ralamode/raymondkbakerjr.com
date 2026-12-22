@@ -44,7 +44,7 @@ a name.
 | M1-4  | ~~Contact section + LinkedIn CTA~~ folded into M1-2; the Contact link ships with M2                                         | Dropped     |
 | M1-7  | Metadata: title, description and canonical done in M1-2. Open Graph, `robots.txt`, `sitemap.xml` remain                     | Open        |
 | M1-6b | Custom domain `raybaker.dev`, TLS and `www` redirect live; `raymondkbakerjr.com` redirect and preview `noindex` outstanding | In progress |
-| M1-2b | `/about`: biography and selected work, from the canonical resume                                                            | Done        |
+| M1-2b | `/about`: biography and selected work, from the canonical resume. Folded into the homepage by M3-7                          | Done        |
 | M1-8  | Verify on a real phone and with keyboard-only navigation                                                                    | Open        |
 
 Two orderings here are deliberate, and both were wrong in the first draft of this plan:
@@ -95,3 +95,4 @@ the limitation and offers the LinkedIn path**, not that it submits.
 | M3-3 | Manual screen-reader pass                                                                                                               | Open   |
 | M3-4 | One React island, only if one is justified — three-part test in [architecture.md](./architecture.md#why-a-react-island-is-not-here-yet) | Open   |
 | M3-6 | Homepage career path and build-time GitHub activity graph                                                                               | Done   |
+| M3-7 | Drop `/about`, which the homepage now covers                                                                                            | Done   |

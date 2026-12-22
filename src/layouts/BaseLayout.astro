@@ -3,13 +3,13 @@
  * The shell every page shares: document head, palette, type scale and the single content column.
  *
  * docs/architecture.md argued against a layout while there was one page, on the grounds that a
- * wrapper with nothing to share is a layer for its own sake. That stopped being true when /about
- * arrived: the alternative is now two copies of the palette and the base type, which drift.
+ * wrapper with nothing to share is a layer for its own sake. It arrived with a second page
+ * and stays for the ones still planned.
  */
 interface Props {
   title: string;
   description: string;
-  /** Path this page canonicalises to, e.g. `/about`. */
+  /** Path this page canonicalises to, e.g. `/`. */
   path: string;
   /** Use the wide column. Prose pages leave this off and keep a readable measure. */
   wide?: boolean;

@@ -2,9 +2,9 @@
 
 Source for my engineering portfolio: a one-page static site.
 
-**Status:** in progress. The homepage and `/about` are built; what remains is in
-[docs/plan.md](./docs/plan.md). The site's domain is `raybaker.dev`. The repository keeps the name
-of the original domain, `raymondkbakerjr.com`.
+**Status:** in progress. The homepage is built; what remains is in [docs/plan.md](./docs/plan.md).
+The site's domain is `raybaker.dev`. The repository keeps the name of the original domain,
+`raymondkbakerjr.com`.
 
 ## What this is
 
@@ -62,8 +62,8 @@ Astro reports anonymous build telemetry by default. CI disables it with
 
 The homepage is `src/pages/index.astro`, with its two larger pieces beside it in `src/components/`.
 The career chapters are a typed list at the top of `CareerPath.astro`; each one carries the height
-of its stop, so adding a chapter also means extending the drawn line. `/about` is a single file.
-There is no separate content layer.
+of its stop, so adding a chapter also means extending the drawn line. There is no separate content
+layer.
 
 Before editing copy, the resume, or anything under `public/`, read
 [docs/content-policy.md](./docs/content-policy.md). This repository's history is permanent, so that
