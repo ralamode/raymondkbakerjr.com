@@ -1,0 +1,316 @@
+---
+/**
+ * The career, drawn as one line of 3D-printer filament that is still being laid down.
+ *
+ * All of it is visible at once: no tabs, so nothing is hidden behind an interaction and the page
+ * needs no JavaScript. The drawing is decorative (`aria-hidden`); the ordered list is the content.
+ *
+ * Every claim traces to the public resume (docs/content-policy.md). The chapters inside the
+ * LinkedIn era are themes, not dated periods, because the resume does not date them.
+ */
+interface Era {
+  name: string;
+  dates: string;
+  chapters: {
+    title: string;
+    highlight: string;
+    body: string;
+    link?: { href: string; text: string };
+  }[];
+}
+
+const eras: Era[] = [
+  {
+    name: 'Before LinkedIn',
+    dates: '2008–2013',
+    chapters: [
+      {
+        title: 'Front ends',
+        highlight: 'NBC.com',
+        body: 'Built at Digitaria/J. Walter Thompson, between roles at a la mode, Eventful and Upkey Interactive.',
+      },
+    ],
+  },
+  {
+    name: 'LinkedIn',
+    dates: '2013–2026',
+    chapters: [
+      {
+        title: 'Product',
+        highlight: 'Web and iOS',
+        body: 'Helped build the mobile web app and the iOS app’s native launcher. Moved My Network onto Ember.js.',
+      },
+      {
+        title: 'Design systems',
+        highlight: '300+ components',
+        body: 'Tech-led my org’s migration across 8 teams, with accessible components and zero regressions.',
+      },
+      {
+        title: 'Performance',
+        highlight: '1.5s+ faster',
+        body: 'Cut Marketing Overview’s p90 page load and brought its Core Web Vitals from red to green.',
+      },
+      {
+        title: 'CI and AI agents',
+        highlight: '50+ agent PRs',
+        body: 'Built an agent that fixes flaky tests, and a CI cache saving around 26,000 compute-hours a month.',
+      },
+    ],
+  },
+  {
+    name: 'mat-plan',
+    dates: '2026–present',
+    chapters: [
+      {
+        title: 'Side project',
+        highlight: '250+ merged PRs',
+        body: 'An open-source workout planner for youth athletes. Still in progress.',
+        link: { href: 'https://github.com/ralamode/mat-plan', text: 'See the mat-plan code' },
+      },
+    ],
+  },
+];
+
+/** Where the line passes over each of the six columns, in the drawing's 1200-unit space. */
+const stops = [
+  [10, 178],
+  [210, 142],
+  [410, 154],
+  [610, 104],
+  [810, 116],
+  [1010, 66],
+];
+---
+
+<section aria-labelledby="path-heading">
+  <h2 id="path-heading">How I got here</h2>
+
+  <svg class="drawing" viewBox="0 0 1200 220" aria-hidden="true">
+    <g class="drops">
+      {stops.map(([x, y]) => (
+        <line x1={x} y1={y + 16} x2={x} y2="220" />
+      ))}
+    </g>
+    <path
+      class="filament"
+      d="M10 178C80 178 140 142 210 142S340 154 410 154S540 104 610 104S740 116 810 116S940 66 1010 66S1085 74 1130 74"
+    ></path>
+    {stops.map(([x, y]) => (
+      <circle class="stop" cx={x} cy={y} r="8" />
+    ))}
+    <path class="nozzle" d="M1108 14h44v26l-16 24h-12l-16-24zM1100 0h60v14h-60z"></path>
+  </svg>
+
+  <ol class="eras">
+    {eras.map((era) => (
+      <li class="era" style={`--span: ${era.chapters.length}`}>
+        <h3>
+          {era.name} <span class="dates">{era.dates}</span>
+        </h3>
+        <ol class="chapters">
+          {era.chapters.map((chapter) => (
+            <li>
+              <h4>{chapter.title}</h4>
+              <p class="highlight">{chapter.highlight}</p>
+              <p>{chapter.body}</p>
+              {chapter.link && (
+                <a class="more" href={chapter.link.href}>
+                  {chapter.link.text}
+                </a>
+              )}
+            </li>
+          ))}
+        </ol>
+      </li>
+    ))}
+  </ol>
+</section>
+
+<style>
+  h2 {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--muted);
+  }
+
+  ol {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  h3 {
+    margin: 0;
+    font-size: 1.125rem;
+    font-weight: 700;
+    letter-spacing: -0.015em;
+  }
+
+  .dates {
+    margin-left: 0.25rem;
+    color: var(--muted);
+    font-size: 0.9375rem;
+    font-weight: 400;
+    letter-spacing: 0;
+    white-space: nowrap;
+  }
+
+  h4 {
+    margin: 0;
+    font-size: 0.9375rem;
+    font-weight: 500;
+    color: var(--muted);
+  }
+
+  p {
+    margin: 0.5rem 0 0;
+    font-size: 0.9375rem;
+    line-height: 1.55;
+  }
+
+  .highlight {
+    margin-top: 0.125rem;
+    color: var(--filament);
+    font-size: 1.25rem;
+    font-weight: 700;
+    line-height: 1.3;
+    letter-spacing: -0.02em;
+  }
+
+  .more {
+    display: inline-block;
+    padding-block: var(--link-pad-block);
+    font-size: 0.9375rem;
+    line-height: 1.4;
+  }
+
+  /*
+   * Narrow: the filament runs down the left edge. It is one repeating tile used as a mask, so it
+   * stays continuous at any text height or font size and still takes its colour from the theme.
+   * The stroke overruns the tile at both ends, or its cut ends show as seams.
+   */
+  .drawing {
+    display: none;
+  }
+
+  .eras {
+    position: relative;
+    margin-top: 1.5rem;
+    padding-left: 40px;
+  }
+
+  .eras::before {
+    content: '';
+    position: absolute;
+    inset: 8px auto 0 0;
+    width: 20px;
+    background: var(--filament);
+    --wave: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='96'%3E%3Cpath d='M10 -48Q18 -24 10 0T10 48T10 96T10 144' fill='none' stroke='%23000' stroke-width='5'/%3E%3C/svg%3E");
+    -webkit-mask: var(--wave) repeat-y;
+    mask: var(--wave) repeat-y;
+  }
+
+  .era + .era {
+    margin-top: 2.5rem;
+  }
+
+  .chapters li {
+    margin-top: 1.25rem;
+  }
+
+  h3 {
+    position: relative;
+  }
+
+  h3::before {
+    content: '';
+    position: absolute;
+    top: 0.2em;
+    left: -38px;
+    width: 10px;
+    height: 10px;
+    border: 3px solid var(--filament);
+    border-radius: 50%;
+    background: var(--background);
+  }
+
+  /* Wide: six columns, each sitting under its stop on the drawing. */
+  @media (min-width: 60rem) {
+    .drawing {
+      display: block;
+      width: 100%;
+      height: auto;
+      margin-top: 1rem;
+      overflow: visible;
+    }
+
+    .filament {
+      fill: none;
+      stroke: var(--filament);
+      stroke-width: 9;
+      stroke-linecap: round;
+    }
+
+    .stop {
+      fill: var(--background);
+      stroke: var(--filament);
+      stroke-width: 5;
+    }
+
+    .drops {
+      stroke: var(--muted);
+      stroke-width: 1.5;
+      stroke-dasharray: 2 6;
+    }
+
+    .nozzle {
+      fill: var(--muted);
+    }
+
+    .eras {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      margin-top: 0;
+      padding-left: 0;
+    }
+
+    .eras::before,
+    h3::before {
+      display: none;
+    }
+
+    .era {
+      grid-column: span var(--span);
+    }
+
+    .era + .era {
+      margin-top: 0;
+    }
+
+    h3 {
+      margin-right: 24px;
+      padding-top: 0.75rem;
+      border-top: 1px solid var(--rule);
+    }
+
+    .dates {
+      display: block;
+      margin: 0.125rem 0 0;
+    }
+
+    .chapters {
+      display: grid;
+      grid-template-columns: repeat(var(--span), minmax(0, 1fr));
+    }
+
+    .chapters li {
+      padding-right: 24px;
+    }
+
+    /* Sized so the longest highlight holds one line in a sixth of the column. */
+    .highlight {
+      font-size: 1.125rem;
+    }
+  }
+</style>

@@ -11,9 +11,11 @@ interface Props {
   description: string;
   /** Path this page canonicalises to, e.g. `/about`. */
   path: string;
+  /** Use the wide column. Prose pages leave this off and keep a readable measure. */
+  wide?: boolean;
 }
 
-const { title, description, path } = Astro.props;
+const { title, description, path, wide = false } = Astro.props;
 ---
 
 <!doctype html>
@@ -26,10 +28,12 @@ const { title, description, path } = Astro.props;
     <link rel="canonical" href={new URL(path, Astro.site).href} />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
   </head>
-  <body>
+  <body class:list={{ wide }}>
+    <slot name="header" />
     <main>
       <slot />
     </main>
+    <slot name="footer" />
   </body>
 </html>
 
@@ -50,6 +54,9 @@ const { title, description, path } = Astro.props;
     --foreground: #f2f3f5;
     --muted: #a6abb1;
     --accent: #89b4fa;
+    --filament: #ff8f57;
+    --rule: #2c3035;
+    --column: 480px;
 
     /* Vertical padding that turns a link into a 44px touch target. Named because the gap under a
        heading has to subtract it back out, and because `e2e` asserts the resulting height. */
@@ -64,6 +71,8 @@ const { title, description, path } = Astro.props;
       --foreground: #181a1d;
       --muted: #555b63;
       --accent: #245fc2;
+      --filament: #b8481a;
+      --rule: #dfe1e4;
     }
   }
 
@@ -77,14 +86,23 @@ const { title, description, path } = Astro.props;
   }
 
   /*
-   * One fluid column, no breakpoints. `min(100% - 48px, 480px)` gives a 24px gutter until the
+   * One fluid column, no breakpoints. `min(100% - 48px, --column)` gives a 24px gutter until the
    * column reaches its cap, after which it simply centres, so every width above roughly 528px
    * renders identically by construction rather than by a stack of rules. 480px also puts body
    * text at about 60 characters, which is inside the comfortable measure for reading.
    */
-  main {
-    width: min(100% - 48px, 480px);
+  body > header,
+  main,
+  body > footer {
+    width: min(100% - 48px, var(--column));
     margin-inline: auto;
+  }
+
+  .wide {
+    --column: 1120px;
+  }
+
+  main {
     padding-block: clamp(48px, 12vh, 120px);
   }
 

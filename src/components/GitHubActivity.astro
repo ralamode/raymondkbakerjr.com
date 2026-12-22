@@ -1,0 +1,106 @@
+---
+/**
+ * The past year of GitHub contributions, drawn at build time as a static SVG.
+ *
+ * The data comes from the public page fragment GitHub renders its own profile graph from: no token,
+ * no third-party proxy, and no request from the reader's browser. Only dates, levels and the total
+ * are taken from it, never markup.
+ *
+ * If GitHub is unreachable or changes that page, the graph is left out and the build carries on:
+ * a deploy must not depend on it. e2e asserts the graph is present, so CI is what notices.
+ */
+const USER = 'ralamode';
+const CELL = 9;
+const PITCH = 12;
+
+interface Activity {
+  total: string;
+  weeks: number;
+  /** One SVG path per level, 0 to 4. A path per level rather than a rect per day: ~5x smaller. */
+  levels: string[];
+}
+
+async function loadActivity(): Promise<Activity | null> {
+  try {
+    const response = await fetch(`https://github.com/users/${USER}/contributions`, {
+      signal: AbortSignal.timeout(8000),
+    });
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const page = await response.text();
+
+    const total = page.match(/([\d,]+)\s+contributions?\s+in the last year/)?.[1];
+    const days = [...page.matchAll(/data-date="(\d{4}-\d{2}-\d{2})"[^>]*data-level="([0-4])"/g)]
+      .map(([, date, level]) => ({ time: Date.parse(date), level: Number(level) }))
+      .sort((a, b) => a.time - b.time);
+    if (!total || days.length < 350) throw new Error('unexpected page format');
+
+    const levels = ['', '', '', '', ''];
+    // GitHub's first column always starts on a Sunday, so position is just days since the start.
+    days.forEach(({ time, level }) => {
+      const index = Math.round((time - days[0].time) / 86_400_000);
+      const x = Math.floor(index / 7) * PITCH;
+      const y = (index % 7) * PITCH;
+      levels[level] += `M${x} ${y}h${CELL}v${CELL}h-${CELL}z`;
+    });
+    return { total, weeks: Math.ceil(days.length / 7), levels };
+  } catch (error) {
+    console.warn(`GitHub activity left out of this build: ${error}`);
+    return null;
+  }
+}
+
+const activity = await loadActivity();
+---
+
+{activity && (
+  <figure>
+    <figcaption>
+      <strong>{activity.total}</strong> GitHub contributions in the last year
+    </figcaption>
+    <svg
+      viewBox={`0 0 ${activity.weeks * PITCH - (PITCH - CELL)} ${7 * PITCH - (PITCH - CELL)}`}
+      aria-hidden="true"
+    >
+      {activity.levels.map((d, level) => d && <path class={`level-${level}`} d={d} />)}
+    </svg>
+  </figure>
+)}
+
+<style>
+  figure {
+    margin: 0;
+  }
+
+  figcaption {
+    color: var(--muted);
+    font-size: 0.9375rem;
+  }
+
+  strong {
+    color: var(--foreground);
+  }
+
+  svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    margin-top: 0.75rem;
+    fill: var(--filament);
+  }
+
+  .level-0 {
+    fill: var(--rule);
+  }
+
+  .level-1 {
+    fill-opacity: 0.4;
+  }
+
+  .level-2 {
+    fill-opacity: 0.6;
+  }
+
+  .level-3 {
+    fill-opacity: 0.8;
+  }
+</style>
