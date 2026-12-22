@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 
 /**
  * The homepage's accessibility and layout claims, as assertions.
@@ -15,15 +15,50 @@ import { expect, test, type Page } from '@playwright/test';
 
 const SCHEMES = ['light', 'dark'] as const;
 
+/** Where an element is drawn. Fails if it is not drawn at all. */
+async function boxOf(locator: Locator) {
+  const box = await locator.boundingBox();
+  if (!box) throw new Error(`${locator.toString()} is not laid out`);
+  return box;
+}
+
+/** The career path's underline sits under one column at a time: which, counting from 0. */
+const underlinedColumn = (page: Page) =>
+  page
+    .locator('.eras')
+    .evaluate((el) => parseFloat(getComputedStyle(el, '::after').translate) / 100);
+
+/** From the top of the page, past the two links in the header. */
+async function tabToCareerPath(page: Page) {
+  for (let i = 0; i < 3; i++) await page.keyboard.press('Tab');
+}
+
+async function expectNoHorizontalOverflow(page: Page) {
+  const { scrollWidth, clientWidth } = await page.evaluate(() => ({
+    scrollWidth: document.documentElement.scrollWidth,
+    clientWidth: document.documentElement.clientWidth,
+  }));
+  expect(scrollWidth).toBeLessThanOrEqual(clientWidth);
+}
+
 for (const colorScheme of SCHEMES) {
   test.describe(`${colorScheme} scheme`, () => {
     test.use({ colorScheme });
 
     test('has no WCAG 2.1 AA violations', async ({ page }) => {
       await page.goto('/');
-      const { violations } = await new AxeBuilder({ page })
-        .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
-        .analyze();
+      const audit = () =>
+        new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+      const { violations } = await audit();
+
+      // The career path's hover areas lie over its labels, and axe skips the contrast of covered
+      // text without failing. Measure it again with them out of the way, and allow no skips.
+      await page.addStyleTag({ content: '.target { visibility: hidden }' });
+      const uncovered = await audit();
+      violations.push(
+        ...uncovered.violations,
+        ...uncovered.incomplete.filter((v) => v.id === 'color-contrast'),
+      );
 
       // Name the rule and the element, so a failure is actionable without opening a trace.
       expect(
@@ -125,7 +160,7 @@ test.describe('career path', () => {
     await expect(first).toBeVisible();
 
     // Leaving by any side comes back to the latest chapter, until another is chosen.
-    const drawing = (await page.locator('.drawing').boundingBox())!;
+    const drawing = await boxOf(page.locator('.drawing'));
     const beside = drawing.y + drawing.height / 2;
     for (const [x, y] of [
       [10, beside],
@@ -153,23 +188,35 @@ test.describe('career path', () => {
     await page.setViewportSize({ width: 1280, height: 1600 });
     await page.goto('/');
     const tip = async () => {
-      const box = (await page.locator('.nozzle').boundingBox())!;
+      const box = await boxOf(page.locator('.nozzle'));
       return { x: box.x + box.width / 2, y: box.y + box.height };
     };
-    const underline = () =>
-      page
-        .locator('.eras')
-        .evaluate((el) => parseFloat(getComputedStyle(el, '::after').translate) / 100);
 
     const checkAt = async (i: number) => {
-      await expect.poll(underline, `underline under ${i}`).toBe(i);
-      const stop = (await page.locator('.stop').nth(i).boundingBox())!;
+      await expect.poll(() => underlinedColumn(page), `underline under ${i}`).toBe(i);
+      const stop = await boxOf(page.locator('.stop').nth(i));
       const { x, y } = await tip();
       expect(Math.abs(x - (stop.x + stop.width / 2)), `stop ${i} across`).toBeLessThan(1.5);
       expect(y, `stop ${i} clear of the dot`).toBeLessThan(stop.y);
       expect(stop.y - y, `stop ${i} close to the dot`).toBeLessThan(12);
-      const shade = await page.locator('.shade').evaluate((el) => getComputedStyle(el).clipPath);
-      expect(shade, `shade up to ${i}`).toContain(` ${1120 - i * 200}px `);
+
+      const printedTo = await page.locator('.printed').evaluate((el: SVGPathElement) => {
+        const printed = 1 - parseFloat(getComputedStyle(el).strokeDashoffset) / 100;
+        const end = el.getPointAtLength(el.getTotalLength() * printed);
+        return end.matrixTransform(el.getScreenCTM() ?? undefined).x;
+      });
+      expect(Math.abs(printedTo - x), `line printed to ${i}`).toBeLessThan(1.5);
+
+      // Hit testing respects the clip, so this is where the shade is, not what its style says.
+      const drawing = await boxOf(page.locator('.drawing'));
+      const shaded = await page.evaluate(
+        ([across, down]) =>
+          [-4, 4].map((dx) =>
+            document.elementsFromPoint(across + dx, down).some((el) => el.matches('.shade')),
+          ),
+        [stop.x + stop.width / 2, drawing.y + drawing.height - 12],
+      );
+      expect(shaded, `shade ends at ${i}`).toEqual([i > 0, false]);
     };
 
     await checkAt(5);
@@ -182,10 +229,59 @@ test.describe('career path', () => {
     await page.mouse.move(0, 0);
     await checkAt(5);
     await page.locator('.target').nth(1).click();
+    await page.locator('.target').nth(3).hover();
+    await checkAt(3);
     await page.mouse.move(0, 0);
-    await page.waitForTimeout(300);
     await checkAt(1);
   });
+
+  test('waits before following the pointer, and skips the travel on request', async ({ page }) => {
+    // Without the wait, chapters crossed on the way down to the text would replace that text.
+    const eras = page.locator('.eras');
+    await page.goto('/');
+    await expect(eras).toHaveCSS('transition-delay', '0s, 0s');
+    await page.locator('.target').first().hover();
+    await expect(eras).toHaveCSS('transition-delay', '0.1s, 0.1s');
+    await expect(eras).toHaveCSS('transition-duration', '0.45s, 0.45s');
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await expect(eras).toHaveCSS('transition-duration', '0s, 0s');
+  });
+
+  // Browsers leave backgrounds out of print by default, so what is behind it is paper.
+  for (const [name, media, paper] of [
+    ['a light high-contrast theme', { forcedColors: 'active', colorScheme: 'light' }, null],
+    ['a dark high-contrast theme', { forcedColors: 'active', colorScheme: 'dark' }, null],
+    ['print', { media: 'print', colorScheme: 'light' }, 'rgb(255, 255, 255)'],
+  ] as const) {
+    test(`stays visible in ${name}`, async ({ page }) => {
+      await page.emulateMedia(media);
+      await page.goto('/');
+      const { behind, ...parts } = await page.locator('.eras').evaluate((el) => {
+        const style = (selector: string) => getComputedStyle(el.querySelector(selector)!);
+        const underline = getComputedStyle(el, '::after');
+        return {
+          behind: getComputedStyle(el.closest('section')!).backgroundColor,
+          line: style('.printed').stroke,
+          nozzle: style('.nozzle').fill,
+          label: style('.name').color,
+          underline: underline.backgroundColor,
+        };
+      });
+      const ground = paper ?? behind;
+      for (const [part, colour] of Object.entries(parts)) {
+        expect(colour, `${part} against ${ground}`).not.toBe(ground);
+      }
+
+      // The narrow line is a background, which only shows if it opts out of being replaced.
+      await page.setViewportSize({ width: 390, height: 900 });
+      const narrow = await page.locator('.eras').evaluate((el) => {
+        const line = getComputedStyle(el, '::before');
+        return { colour: line.backgroundColor, printed: line.printColorAdjust };
+      });
+      expect(narrow.colour, `narrow line against ${ground}`).not.toBe(ground);
+      expect(narrow.printed).toBe('exact');
+    });
+  }
 
   test('is settled as soon as the window becomes wide enough for the line', async ({ page }) => {
     // Animated or delayed styles would otherwise start here, with every chapter's text overlapping.
@@ -213,19 +309,19 @@ test.describe('career path', () => {
         probe.remove();
         return [...el.querySelectorAll('h3, .dates, .name, .highlight')]
           .filter((each) => getComputedStyle(each).color === white)
-          .map((each) => each.textContent!.trim().split(/\s+/)[0]);
+          .map((each) => each.textContent.trim().split(/\s+/)[0]);
       });
 
-    await expect.poll(lit).toEqual(['mat-plan', '2026–present', 'Side', '1,000+']);
+    await expect.poll(lit).toEqual(['mat-plan', '2026–present', 'Side', '1K+']);
     await page.locator('.target').nth(4).hover();
     await expect.poll(lit).toEqual(['LinkedIn', '2013–2026', 'Developer', '~26,000']);
     await page.mouse.move(0, 0);
-    await expect.poll(lit).toEqual(['mat-plan', '2026–present', 'Side', '1,000+']);
+    await expect.poll(lit).toEqual(['mat-plan', '2026–present', 'Side', '1K+']);
   });
 
   test('works from the keyboard, with visible focus', async ({ page }) => {
     await page.goto('/');
-    for (let i = 0; i < 3; i++) await page.keyboard.press('Tab');
+    await tabToCareerPath(page);
     const current = page.getByRole('radio', { name: /Side project/ });
     await expect(current).toBeFocused();
     await expect(page.locator('.name', { hasText: 'Side project' })).toHaveCSS(
@@ -237,6 +333,56 @@ test.describe('career path', () => {
     await expect(page.getByRole('radio', { name: /Developer experience/ })).toBeChecked();
     await expect(panel(page, 'opt-in CI cache')).toBeVisible();
     await expect(panel(page, 'workout planner')).toBeHidden();
+  });
+
+  test('follows the arrow keys through every chapter, wherever the pointer rests', async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.setViewportSize({ width: 1280, height: 1200 });
+    await page.goto('/');
+    await page.locator('.target').nth(1).hover();
+    await tabToCareerPath(page);
+
+    const state = () =>
+      page.locator('.eras').evaluate((el) => {
+        const chapters = [...el.querySelectorAll('.chapter')];
+        const names = chapters.map((each) => each.querySelector('.name')!);
+        const focused = chapters.findIndex((each) => each.contains(document.activeElement));
+        const style = getComputedStyle(names[focused]);
+        const ring = parseFloat(style.outlineOffset) + parseFloat(style.outlineWidth);
+        const next = names[focused + 1]?.getBoundingClientRect().left ?? Infinity;
+        return {
+          focused,
+          open: chapters.flatMap((each, i) =>
+            getComputedStyle(each.querySelector('.panel')!).visibility === 'visible' ? [i] : [],
+          ),
+          underlined: parseFloat(getComputedStyle(el, '::after').translate) / 100,
+          ringClearsNextLabel: names[focused].getBoundingClientRect().right + ring < next,
+        };
+      });
+    // The latest chapter's link stays reachable too, though focus has left the radio button.
+    await page.keyboard.press('Tab');
+    await expect(page.locator('.eras')).toHaveCSS('transition-delay', '0s, 0s');
+    await expect(page.getByRole('link', { name: 'See the mat-plan code' })).toBeFocused();
+    await expect(panel(page, 'workout planner')).toBeVisible();
+    await expect(page.locator('.era h3', { hasText: 'mat-plan' })).toHaveCSS(
+      'color',
+      'rgb(255, 255, 255)',
+    );
+    await page.keyboard.press('Shift+Tab');
+
+    for (let i = 5; i >= 0; i--) {
+      await expect
+        .poll(state)
+        .toEqual({ focused: i, open: [i], underlined: i, ringClearsNextLabel: true });
+      await page.keyboard.press('ArrowLeft');
+    }
+
+    // A click hands control back to the pointer.
+    await page.locator('.target').nth(2).click();
+    await page.locator('.target').nth(4).hover();
+    await expect(panel(page, 'opt-in CI cache')).toBeVisible();
   });
 
   test('shows every chapter on a narrow screen', async ({ page }) => {
@@ -291,9 +437,8 @@ test('gives each link a 44px touch target', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 900 });
   await page.goto('/');
   for (const name of ['GitHub', 'LinkedIn', 'See the mat-plan code', 'Message me on LinkedIn']) {
-    const box = await page.getByRole('link', { name, exact: true }).boundingBox();
-    expect(box, `${name} should be laid out`).not.toBeNull();
-    expect(box!.height, `${name} touch target`).toBeGreaterThanOrEqual(44);
+    const { height } = await boxOf(page.getByRole('link', { name, exact: true }));
+    expect(height, `${name} touch target`).toBeGreaterThanOrEqual(44);
   }
 });
 
@@ -303,11 +448,7 @@ for (const width of [320, 375, 640, 768, 1024, 1088, 1440]) {
   test(`does not overflow horizontally at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     await page.goto('/');
-    const { scrollWidth, clientWidth } = await page.evaluate(() => ({
-      scrollWidth: document.documentElement.scrollWidth,
-      clientWidth: document.documentElement.clientWidth,
-    }));
-    expect(scrollWidth).toBeLessThanOrEqual(clientWidth);
+    await expectNoHorizontalOverflow(page);
   });
 }
 
@@ -324,9 +465,5 @@ test('respects a reader who has raised their default font size', async ({ page }
   await page.addStyleTag({ content: 'html { font-size: 32px }' });
   expect(await size()).toBeGreaterThan(before);
 
-  const { scrollWidth, clientWidth } = await page.evaluate(() => ({
-    scrollWidth: document.documentElement.scrollWidth,
-    clientWidth: document.documentElement.clientWidth,
-  }));
-  expect(scrollWidth).toBeLessThanOrEqual(clientWidth);
+  await expectNoHorizontalOverflow(page);
 });

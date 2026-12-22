@@ -47,6 +47,11 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 </BaseLayout>
 
 <style>
+  /* The career path is a full-width band that meets the footer. */
+  :global(.wide main) {
+    padding-bottom: 0;
+  }
+
   header {
     display: flex;
     flex-wrap: wrap;

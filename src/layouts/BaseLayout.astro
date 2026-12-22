@@ -44,9 +44,8 @@ const { title, description, path, wide = false } = Astro.props;
    * form controls, scrollbars and the canvas follow suit.
    *
    * Contrast is measured, not eyeballed. Against their backgrounds: foreground 16.75:1 dark and
-   * 15.35:1 light, muted 8.05:1 and 6.64:1, accent 8.83:1 and 5.89:1. On the band, which is the
-   * same in both: 7.18:1, and 5.23:1 for the faded labels. WCAG AA needs 4.5:1 for normal text and
-   * 3:1 for a focus indicator, so the accent carries both. e2e/ asserts it.
+   * 15.35:1 light, muted 8.05:1 and 6.64:1, accent 8.83:1 and 5.89:1. WCAG AA needs 4.5:1 for
+   * normal text and 3:1 for a focus indicator, so the accent carries both. e2e/ asserts it.
    */
   :root {
     color-scheme: dark;
@@ -57,8 +56,6 @@ const { title, description, path, wide = false } = Astro.props;
     --accent: #89b4fa;
     --filament: #4fc48f;
     --rule: #29322d;
-    --band: #0a6446;
-    --on-band: #fff;
     --column: 480px;
 
     /* Vertical padding that turns a link into a 44px touch target. Named because the gap under a
@@ -76,8 +73,6 @@ const { title, description, path, wide = false } = Astro.props;
       --accent: #1f5fa8;
       --filament: #0c7350;
       --rule: #d3ded6;
-      --band: #0a6446;
-      --on-band: #fff;
     }
   }
 
@@ -107,17 +102,13 @@ const { title, description, path, wide = false } = Astro.props;
     margin-inline: auto;
   }
 
+  /* 1120px at the default font size. In rem, so that the career path's six columns grow with it. */
   .wide {
-    --column: 1120px;
+    --column: 70rem;
   }
 
   main {
     padding-block: clamp(48px, 12vh, 120px);
-  }
-
-  /* The homepage ends in a full-width band that meets the footer. */
-  .wide main {
-    padding-bottom: 0;
   }
 
   /*
