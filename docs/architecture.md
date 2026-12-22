@@ -53,8 +53,9 @@ that trade-off is accepted, not overlooked.
 
 ## What the homepage is for
 
-The homepage says who its owner is, draws the career as one line, and points at where to go next.
-The detail lives at `/about`, where someone who wants it has asked for it.
+The homepage says who its owner is, draws the career as one line with the detail behind each stop,
+and points at where to go next. There is no separate about page: it would say the same things twice.
+`/about` redirects to the homepage, temporarily, because the path may be wanted again.
 
 **The career path is interactive without JavaScript.** On a wide screen each stop is a native radio
 button: hovering previews a chapter, and choosing one keeps it open. The browser supplies the state,
@@ -80,7 +81,8 @@ library, and no page that exists to pad the site out.
 column. This document previously argued **against** a layout, on the grounds that a wrapper around a
 single page is a layer with nothing to share. That was right while there was one page, and it
 stopped being right when `/about` arrived: the alternative is now two copies of the palette and the
-base type, and two copies of a thing drift.
+base type, and two copies of a thing drift. `/about` has since been folded into the homepage. The
+layout stays, because more pages are planned and putting it back costs more than keeping it.
 
 The reasoning is recorded rather than quietly reversed, because the rule it illustrates outlives the
 decision: **an abstraction is introduced when a second caller makes it cheaper than the duplication,

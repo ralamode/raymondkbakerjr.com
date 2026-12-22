@@ -53,8 +53,8 @@ export async function serveDist(port = DEFAULT_PORT) {
         return;
       }
 
-      // Directory index resolution, for `/about` as well as `/about/`. Astro emits
-      // `dist/about/index.html` and a real host serves it at both paths; without this the suite
+      // Directory index resolution, for `/page` as well as `/page/`. Astro emits
+      // `dist/page/index.html` and a real host serves it at both paths; without this the suite
       // 404s on every page but the root and would be testing something the site is not.
       let body;
       try {

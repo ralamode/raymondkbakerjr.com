@@ -47,7 +47,6 @@ test('exposes the structure a screen reader needs', async ({ page }) => {
   for (const [name, href] of [
     ['GitHub', 'https://github.com/ralamode'],
     ['LinkedIn', 'https://www.linkedin.com/in/raymondbaker'],
-    ['About', '/about'],
   ]) {
     await expect(nav.getByRole('link', { name })).toHaveAttribute('href', href);
   }
@@ -135,7 +134,7 @@ test.describe('career path', () => {
 
   test('works from the keyboard, with visible focus', async ({ page }) => {
     await page.goto('/');
-    for (let i = 0; i < 4; i++) await page.keyboard.press('Tab');
+    for (let i = 0; i < 3; i++) await page.keyboard.press('Tab');
     const current = page.getByRole('radio', { name: /Developer experience/ });
     await expect(current).toBeFocused();
     await expect(page.locator('.name', { hasText: 'Developer experience' })).toHaveCSS(
@@ -159,6 +158,15 @@ test.describe('career path', () => {
   });
 });
 
+test('publishes no contact details', async ({ page }) => {
+  await page.goto('/');
+  // docs/content-policy.md. audit-dist covers the built file; this covers what a reader sees.
+  const text = await page.locator('body').innerText();
+  expect(text).not.toMatch(/\(?\b\d{3}\)?[-.\s]\d{3}[-.\s]\d{4}\b/);
+  expect(text).not.toMatch(/[\w.+-]+@[\w-]+\.[a-z]{2,}/i);
+  await expect(page.locator('a[href^="mailto:"]')).toHaveCount(0);
+});
+
 test('shows the GitHub activity graph', async ({ page }) => {
   await page.goto('/');
   // The build leaves the graph out when GitHub's page cannot be read, so that a deploy never
@@ -176,8 +184,6 @@ test('is operable by keyboard, with a visible focus indicator', async ({ page })
   await expect(page.getByRole('link', { name: 'GitHub', exact: true })).toBeFocused();
   await page.keyboard.press('Tab');
   await expect(page.getByRole('link', { name: 'LinkedIn', exact: true })).toBeFocused();
-  await page.keyboard.press('Tab');
-  await expect(page.getByRole('link', { name: 'About' })).toBeFocused();
 
   // `:focus-visible` must actually draw something. An outline removed without a replacement is
   // the most common way a keyboard user gets stranded.
@@ -193,13 +199,7 @@ test('gives each link a 44px touch target', async ({ page }) => {
   // Narrow, where every chapter and so every link is on the page at once.
   await page.setViewportSize({ width: 390, height: 900 });
   await page.goto('/');
-  for (const name of [
-    'GitHub',
-    'LinkedIn',
-    'About',
-    'See the mat-plan code',
-    'Message me on LinkedIn',
-  ]) {
+  for (const name of ['GitHub', 'LinkedIn', 'See the mat-plan code', 'Message me on LinkedIn']) {
     const box = await page.getByRole('link', { name, exact: true }).boundingBox();
     expect(box, `${name} should be laid out`).not.toBeNull();
     expect(box!.height, `${name} touch target`).toBeGreaterThanOrEqual(44);
