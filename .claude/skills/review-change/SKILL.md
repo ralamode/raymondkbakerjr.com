@@ -100,7 +100,7 @@ sloppiness. Argue the other side on purpose:
 ## Lens 6 — Accessibility and performance
 
 The site claims expertise in both, so a violation is a credibility failure rather than a cosmetic
-bug. Ground every critique in the real constraint: **a recruiter on a phone, possibly on a bad
+bug. Ground every critique in the real constraint: **a visitor on a phone, possibly on a bad
 connection, sometimes using a keyboard or a screen reader.**
 
 - **Semantic HTML:** the correct native element. `button` not a clickable `div`, `a` for navigation,

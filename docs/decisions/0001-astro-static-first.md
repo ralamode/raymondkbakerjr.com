@@ -9,7 +9,7 @@ The site is a one-page engineering portfolio: a hero, three project cards, an ex
 contact section, a footer. The content changes a few times a year. There is no state, no
 personalization, no data fetching, and no authenticated view.
 
-Two audiences read it, and they pull in different directions. A recruiter needs the page to load
+Two audiences read it, and they pull in different directions. A visitor needs the page to load
 immediately on a phone, possibly on a bad connection. An engineer evaluating the repo is reading the
 choices themselves — so the stack is itself a claim about judgment.
 
@@ -75,7 +75,7 @@ Absent any of the three, the answer is no.
 
 - **Pros:** mature, fast, zero JavaScript by default.
 - **Cons:** no TypeScript-native content layer; the component model is weaker; and the repo's value
-  as a frontend work sample drops when it is written in a template language the target roles do not
+  as an example of frontend work drops when it is written in a template language few frontend teams
   use.
 - **Rejected:** Astro gives the same zero-JavaScript result in TypeScript, which both audiences
   read.

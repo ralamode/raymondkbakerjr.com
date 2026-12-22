@@ -35,7 +35,7 @@ A phone number, a personal email address, a private contact address, or a secret
 ## Claims must be traceable
 
 The site's one job is credibility, so an unverifiable claim costs more than the impression it buys.
-A recruiter who catches one discounts everything beside it.
+A reader who catches one discounts everything beside it.
 
 - **Every professional claim traces to already-public source material** — the owner's circulated
   resume, a public repository, or a public talk or post. If a number does not appear in that
@@ -43,10 +43,10 @@ A recruiter who catches one discounts everything beside it.
 - **Do not claim a live demo, a public repo, or a capability that does not exist.** Link only to
   something a reader can open right now.
 - **State experience as two separate facts: 18 years in the field, and 13 years at LinkedIn
-  (2013–2026).** Collapsing them into one phrase invites a recruiter to misread tenure, on the one
-  page where being misread is the whole risk. The LinkedIn tenure has ended; write it in the past
-  tense and do not imply current employment.
-- Use accurate, recruiter-readable titles. No invented seniority, no gimmicky labels.
+  (2013–2026).** Collapsing them into one phrase invites a reader to misread tenure, on the one page
+  where being misread is the whole risk. The LinkedIn tenure has ended; write it in the past tense
+  and do not imply current employment.
+- Use accurate, widely understood titles. No invented seniority, no gimmicky labels.
 - Describe side projects honestly, including when they are in progress. "Still in progress" costs
   nothing; an overstated side project costs the reader's trust in the rest of the page.
 

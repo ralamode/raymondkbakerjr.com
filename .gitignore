@@ -26,7 +26,7 @@ coverage/
 # macOS
 .DS_Store
 
-# The owner's working product spec. It carries job-search context, a threat model and
+# The owner's working product spec. It carries private planning notes, a threat model and
 # PII-handling notes that do not belong in a public repo. Its public-safe derivatives are
 # docs/architecture.md, docs/plan.md, docs/content-policy.md and docs/decisions/. This rule
 # is a control, not tidiness: a stray copy must not be stageable by `git add -A`.
