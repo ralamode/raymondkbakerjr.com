@@ -4,11 +4,13 @@
  *
  * On a wide screen each stop is a native radio button: hovering previews its chapter under the
  * line, and choosing it by click, tap or arrow key keeps it open. The browser supplies the state
- * and the keyboard behaviour, so this needs no JavaScript. On a narrow screen there is no line to
- * hover, and every chapter is simply shown.
+ * and the keyboard behaviour, so this needs no JavaScript. The nozzle travels to the current stop
+ * and the line re-prints up to it; what lies past it stays faint, still to be printed. On a narrow
+ * screen there is no line to hover, and every chapter is simply shown.
  *
- * Every claim traces to the public resume (docs/content-policy.md). The chapters inside the
- * LinkedIn era are themes, not dated periods, because the resume does not date them.
+ * Every claim traces to the public resume or a public repository (docs/content-policy.md). The
+ * chapters inside the LinkedIn era are themes, not dated periods, because the resume does not date
+ * them.
  */
 interface Era {
   name: string;
@@ -21,6 +23,7 @@ interface Era {
     link?: { href: string; text: string };
     /** Height of the stop on the drawing, in its 220-unit space. Must sit on the path below. */
     y: number;
+    /** The chapter shown until the reader looks at another: the latest one. */
     open?: boolean;
   }[];
 }
@@ -92,7 +95,6 @@ const eras: Era[] = [
           'Built an AI agent that diagnoses flaky tests and opens its own fixes: 50+ pull requests, over 80% merged after human review.',
         ],
         y: 116,
-        open: true,
       },
     ],
   },
@@ -102,7 +104,7 @@ const eras: Era[] = [
     chapters: [
       {
         title: 'Side project',
-        highlight: '250+ merged PRs',
+        highlight: '1K+ merged PRs',
         summary: 'An open-source workout planner for youth athletes. Still in progress.',
         points: [
           'Full-stack TypeScript with React, Next.js and Postgres.',
@@ -110,12 +112,18 @@ const eras: Era[] = [
         ],
         link: { href: 'https://github.com/ralamode/mat-plan', text: 'See the mat-plan code' },
         y: 66,
+        open: true,
       },
     ],
   },
 ];
 
-const ys = eras.flatMap((era) => era.chapters.map((chapter) => chapter.y));
+/** The line. The nozzle rides the same path, so both are drawn from this one string. */
+const line =
+  'M10 178C80 178 140 142 210 142S340 154 410 154S540 104 610 104S740 116 810 116S940 66 1010 66S1085 44 1130 26';
+
+/** Every chapter in order. Its place here is its column. */
+const chapters = eras.flatMap((era) => era.chapters);
 ---
 
 <section aria-labelledby="path-heading">
@@ -125,21 +133,25 @@ const ys = eras.flatMap((era) => era.chapters.map((chapter) => chapter.y));
     <li class="drawing" aria-hidden="true">
       <svg viewBox="0 0 1200 220">
         <g class="drops">
-          {ys.map((y, i) => (
+          {chapters.map(({ y }, i) => (
             <line x1={i * 200 + 10} y1={y + 18} x2={i * 200 + 10} y2="220" />
           ))}
         </g>
+        <path class="shade" d={`${line}V219H10z`} />
+        <path class="filament" d={line} />
+        <path class="filament printed" d={line} pathLength="100" />
+        {/* Drawn around its tip, which is the point that rides the line. */}
         <path
-          class="filament"
-          d="M10 178C80 178 140 142 210 142S340 154 410 154S540 104 610 104S740 116 810 116S940 66 1010 66S1085 74 1130 74"
-        ></path>
-        <path class="nozzle" d="M1108 14h44v26l-16 24h-12l-16-24zM1100 0h60v14h-60z"></path>
+          class="nozzle"
+          style={`offset-path: path('${line}')`}
+          d="M-22 -60h44v26l-16 24h-12l-16-24zM-30 -74h60v14h-60z"
+        />
       </svg>
     </li>
     {eras.map((era) => (
       <li
         class="era"
-        style={`--start: ${ys.indexOf(era.chapters[0].y) + 1}; --span: ${era.chapters.length}`}
+        style={`--start: ${chapters.indexOf(era.chapters[0]) + 1}; --span: ${era.chapters.length}`}
       >
         <h3>
           {era.name} <span class="dates">{era.dates}</span>
@@ -147,9 +159,13 @@ const ys = eras.flatMap((era) => era.chapters.map((chapter) => chapter.y));
         <ol>
           {era.chapters.map((chapter) => {
             const id = chapter.title.toLowerCase().replaceAll(' ', '-');
-            const column = ys.indexOf(chapter.y) + 1;
+            const column = chapters.indexOf(chapter) + 1;
             return (
-              <li class="chapter" style={`--column: ${column}; --y: ${chapter.y}`}>
+              <li
+                class="chapter"
+                data-column={column}
+                style={`--column: ${column}; --y: ${chapter.y}`}
+              >
                 <input type="radio" name="chapter" id={id} checked={chapter.open} />
                 <h4>
                   <label for={id}>
@@ -182,11 +198,125 @@ const ys = eras.flatMap((era) => era.chapters.map((chapter) => chapter.y));
 </section>
 
 <style>
+  /* Registered so that they can be animated as numbers. Without support they change at once. */
+  @property --on {
+    syntax: '<number>';
+    inherits: true;
+    initial-value: 1;
+  }
+
+  @property --at {
+    syntax: '<number>';
+    inherits: true;
+    initial-value: 0;
+  }
+
+  /*
+   * A band of colour across the whole window, with its content still in the page's column. Where
+   * scrollbars take up room, 100vw is slightly wider than the page; `body` clips the difference.
+   * The colours are the same in both schemes: text is 7.18:1 on the band, faded labels 5.23:1.
+   */
+  section {
+    --band: #0a6446;
+    --on-band: #fff;
+    --background: var(--band);
+    --foreground: var(--on-band);
+    --faded: color-mix(in srgb, var(--on-band) 80%, var(--band));
+    --accent: var(--on-band);
+    --filament: var(--on-band);
+    --rule: color-mix(in srgb, var(--on-band) 35%, transparent);
+
+    margin-inline: calc(50% - 50vw);
+    padding: 48px calc(50vw - 50%) 56px;
+    background: var(--band);
+    color: var(--foreground);
+  }
+
+  /*
+   * Browsers drop backgrounds in print, and a high-contrast theme replaces them, but neither
+   * touches the drawing. White on the band would then be white on white.
+   */
+  @media print {
+    section {
+      --band: #fff;
+      --on-band: #000;
+    }
+  }
+
+  @media (forced-colors: active) {
+    section {
+      --band: Canvas;
+      --on-band: CanvasText;
+    }
+  }
+
+  /* These parts of the drawing are themselves backgrounds, so printing has to keep them. */
+  .stop,
+  .eras::before,
+  .eras::after,
+  h3::before {
+    print-color-adjust: exact;
+  }
+
+  /*
+   * Which column is current, and how far along the line its stop is, in percent. A hovered chapter
+   * wins over the chosen one, by specificity, unless the keyboard is on the chosen chapter's button
+   * or link: a pointer left resting on the path must not hide what the keyboard is using. The
+   * percentages belong to the path above: e2e checks that the nozzle lands on each stop. They apply
+   * at every width, so that crossing into the wide layout is not itself a change to animate.
+   */
+  .eras:has([data-column='1'] input:checked),
+  .eras:not(:has(input:focus-visible, input:checked ~ .panel :focus-visible)):has(
+      [data-column='1']:hover
+    ) {
+    --on: 1;
+    --at: 0;
+  }
+
+  .eras:has([data-column='2'] input:checked),
+  .eras:not(:has(input:focus-visible, input:checked ~ .panel :focus-visible)):has(
+      [data-column='2']:hover
+    ) {
+    --on: 2;
+    --at: 17.76;
+  }
+
+  .eras:has([data-column='3'] input:checked),
+  .eras:not(:has(input:focus-visible, input:checked ~ .panel :focus-visible)):has(
+      [data-column='3']:hover
+    ) {
+    --on: 3;
+    --at: 35.21;
+  }
+
+  .eras:has([data-column='4'] input:checked),
+  .eras:not(:has(input:focus-visible, input:checked ~ .panel :focus-visible)):has(
+      [data-column='4']:hover
+    ) {
+    --on: 4;
+    --at: 53.28;
+  }
+
+  .eras:has([data-column='5'] input:checked),
+  .eras:not(:has(input:focus-visible, input:checked ~ .panel :focus-visible)):has(
+      [data-column='5']:hover
+    ) {
+    --on: 5;
+    --at: 70.73;
+  }
+
+  .eras:has([data-column='6'] input:checked),
+  .eras:not(:has(input:focus-visible, input:checked ~ .panel :focus-visible)):has(
+      [data-column='6']:hover
+    ) {
+    --on: 6;
+    --at: 88.8;
+  }
+
   h2 {
     margin: 0;
     font-size: 1rem;
     font-weight: 600;
-    color: var(--muted);
   }
 
   ol {
@@ -205,7 +335,6 @@ const ys = eras.flatMap((era) => era.chapters.map((chapter) => chapter.y));
 
   .dates {
     margin-left: 0.25rem;
-    color: var(--muted);
     font-size: 0.9375rem;
     font-weight: 400;
     letter-spacing: 0;
@@ -216,13 +345,11 @@ const ys = eras.flatMap((era) => era.chapters.map((chapter) => chapter.y));
     margin: 0;
     font-size: 0.9375rem;
     font-weight: 500;
-    color: var(--muted);
   }
 
   .highlight {
     display: block;
     margin-top: 0.125rem;
-    color: var(--filament);
     font-size: 1.125rem;
     font-weight: 700;
     line-height: 1.3;
@@ -244,10 +371,6 @@ const ys = eras.flatMap((era) => era.chapters.map((chapter) => chapter.y));
     margin-top: 0.375rem;
     font-size: 0.9375rem;
     line-height: 1.55;
-  }
-
-  .panel ul li::marker {
-    color: var(--muted);
   }
 
   .panel a {
@@ -359,16 +482,81 @@ const ys = eras.flatMap((era) => era.chapters.map((chapter) => chapter.y));
         stroke: var(--filament);
         stroke-width: 9;
         stroke-linecap: round;
+        opacity: 0.35;
+      }
+
+      .printed {
+        opacity: 1;
+        stroke-dasharray: 100 200;
+        stroke-dashoffset: calc(100px - var(--at) * 1px);
+      }
+
+      /* The ground covered so far: everything under the line up to the current stop. The shape is
+         1120 units wide and the stops are 200 apart. */
+      .shade {
+        fill: var(--foreground);
+        opacity: 0.14;
+        clip-path: inset(0 calc(1120px - (var(--on) - 1) * 200px) 0 0);
       }
 
       .drops {
-        stroke: var(--muted);
+        stroke: var(--filament);
         stroke-width: 1.5;
         stroke-dasharray: 2 6;
       }
 
       .nozzle {
-        fill: var(--muted);
+        fill: var(--filament);
+        offset-anchor: 0 0;
+        offset-rotate: 0deg;
+        offset-distance: calc(var(--at) * 1%);
+        /* Clear of the current stop, which is larger than the line. */
+        translate: 0 -12px;
+      }
+
+      /* The underline is one element that slides between columns, not a border on each. */
+      .eras::after {
+        content: '';
+        grid-area: 3 / 1;
+        align-self: end;
+        height: 3px;
+        background: var(--filament);
+        translate: calc((var(--on) - 1) * 100%) 0;
+        pointer-events: none;
+      }
+
+      /*
+       * The two numbers are animated here, and the nozzle, line, shade and underline are all
+       * computed from them, so they set off and arrive together. The delay applies only while
+       * hovering. It ignores chapters the pointer merely crosses on its way to the text, which would
+       * otherwise swap that text before it is reached.
+       */
+      .eras {
+        --delay: 0s;
+        --duration: 0.45s;
+
+        transition:
+          --on var(--duration) cubic-bezier(0.3, 0, 0.2, 1) var(--delay),
+          --at var(--duration) cubic-bezier(0.3, 0, 0.2, 1) var(--delay);
+      }
+
+      .eras:not(:has(input:focus-visible, input:checked ~ .panel :focus-visible)):has(
+          .chapter:hover
+        ) {
+        --delay: 0.1s;
+      }
+
+      .panel,
+      .name,
+      h3,
+      .stop {
+        transition: 0s var(--delay);
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .eras {
+          --duration: 0s;
+        }
       }
 
       h3 {
@@ -377,6 +565,37 @@ const ys = eras.flatMap((era) => era.chapters.map((chapter) => chapter.y));
         margin-right: 24px;
         padding-block: 0.75rem 1.25rem;
         border-top: 1px solid var(--rule);
+        color: var(--faded);
+      }
+
+      /*
+       * The current chapter, by the same rule as above. Everything that sets it apart is inherited
+       * from here. The panel is inside the chapter, so moving the pointer down into it keeps it open
+       * and its link can be reached.
+       */
+      .chapter {
+        --label: var(--faded);
+        --dot: var(--background);
+        --dot-scale: 1;
+        --panel: hidden;
+      }
+
+      .eras:not(:has(.chapter:hover)) .chapter:has(input:checked),
+      .chapter:has(input:focus-visible, input:checked ~ .panel :focus-visible),
+      .eras:not(:has(input:focus-visible, input:checked ~ .panel :focus-visible)) .chapter:hover {
+        --label: var(--foreground);
+        --dot: var(--foreground);
+        --dot-scale: 1.4;
+        --panel: visible;
+      }
+
+      /* And the era it belongs to. */
+      .eras:not(:has(.chapter:hover)) .era:has(input:checked) h3,
+      .era:has(input:focus-visible, input:checked ~ .panel :focus-visible) h3,
+      .eras:not(:has(input:focus-visible, input:checked ~ .panel :focus-visible))
+        .era:has(.chapter:hover)
+        h3 {
+        color: var(--foreground);
       }
 
       .dates {
@@ -401,8 +620,11 @@ const ys = eras.flatMap((era) => era.chapters.map((chapter) => chapter.y));
 
       .name {
         grid-area: 3 / var(--column);
-        padding: 0 16px 1.25rem 0;
-        color: var(--muted);
+        /* Split between margin and padding so that the focus ring clears the next label and the
+           underline. */
+        margin: 0 12px 12px 0;
+        padding: 0 4px 8px 0;
+        color: var(--label);
         font-size: 0.9375rem;
         font-weight: 500;
         cursor: pointer;
@@ -419,7 +641,8 @@ const ys = eras.flatMap((era) => era.chapters.map((chapter) => chapter.y));
         height: 20px;
         border: 5px solid var(--filament);
         border-radius: 50%;
-        background: var(--background);
+        background: var(--dot);
+        scale: var(--dot-scale);
         translate: -50% -50%;
       }
 
@@ -431,7 +654,7 @@ const ys = eras.flatMap((era) => era.chapters.map((chapter) => chapter.y));
         align-content: start;
         padding-top: 1.75rem;
         border-top: 1px solid var(--rule);
-        visibility: hidden;
+        visibility: var(--panel);
       }
 
       .panel p {
@@ -450,56 +673,10 @@ const ys = eras.flatMap((era) => era.chapters.map((chapter) => chapter.y));
         font-size: 1rem;
       }
 
-      .chapter:has(input:checked) .panel {
-        visibility: visible;
-      }
-
-      .chapter:has(input:checked) .stop {
-        background: var(--foreground);
-        scale: 1.4;
-      }
-
-      .chapter:has(input:checked) .name {
-        color: var(--foreground);
-        box-shadow: inset 0 -3px var(--filament);
-      }
-
       .chapter:has(input:focus-visible) .name {
         outline: 2px solid var(--accent);
         outline-offset: 4px;
         border-radius: 2px;
-      }
-
-      /* A hovered chapter stands in for the chosen one. The panel is inside the chapter, so moving
-         the pointer down into it keeps it open and its link can be reached. */
-      @media (hover: hover) {
-        .eras:has(.chapter:hover) .chapter:not(:hover) .panel {
-          visibility: hidden;
-        }
-
-        .eras:has(.chapter:hover) .chapter:not(:hover) .name {
-          color: var(--muted);
-          box-shadow: none;
-        }
-
-        .eras:has(.chapter:hover) .chapter:not(:hover) .stop {
-          background: var(--background);
-          scale: 1;
-        }
-
-        .chapter:hover .panel {
-          visibility: visible;
-        }
-
-        .chapter:hover .name {
-          color: var(--foreground);
-          box-shadow: inset 0 -3px var(--filament);
-        }
-
-        .chapter:hover .stop {
-          background: var(--foreground);
-          scale: 1.4;
-        }
       }
     }
   }
