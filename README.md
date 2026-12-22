@@ -1,10 +1,10 @@
-# raymondkbakerjr.com
+# raybaker.dev
 
 Source for my engineering portfolio: a one-page static site.
 
-**Status:** pre-launch. The site is not built yet — this repository currently holds its engineering
-foundation and its decisions. `raymondkbakerjr.com` goes live at M1; see
-[docs/plan.md](./docs/plan.md). It is deliberately not linked until it resolves.
+**Status:** in progress. The homepage and `/about` are built; what remains is in
+[docs/plan.md](./docs/plan.md). The site's domain is `raybaker.dev`. The repository keeps the name
+of the original domain, `raymondkbakerjr.com`.
 
 ## What this is
 
