@@ -64,8 +64,8 @@ Two orderings here are deliberate, and both were wrong in the first draft of thi
   built without them, which is the wrong way round for a site whose accessibility claim is the
   product rather than a feature of it.
 
-**Exit:** a recruiter reaches GitHub or LinkedIn in ≤2 clicks with JavaScript disabled; every gate
-in [AGENTS.md](../AGENTS.md#quality-gates) passes; no private contact detail is disclosed anywhere.
+**Exit:** a visitor reaches GitHub or LinkedIn in ≤2 clicks with JavaScript disabled; every gate in
+[AGENTS.md](../AGENTS.md#quality-gates) passes; no private contact detail is disclosed anywhere.
 
 ## M2. Contact form (planned)
 

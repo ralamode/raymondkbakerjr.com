@@ -8,7 +8,7 @@ of the original domain, `raymondkbakerjr.com`.
 
 ## What this is
 
-A deliberately small site, built to be read by two audiences at once. A recruiter should understand
+A deliberately small site, built to be read by two audiences at once. A visitor should understand
 who I am and reach my GitHub or LinkedIn within two clicks. An engineer should be able to open this
 repository and find decisions rather than accidents — which is why the repo is public, why the
 reasoning is written down, and why the quality gates run in CI instead of living in my head.

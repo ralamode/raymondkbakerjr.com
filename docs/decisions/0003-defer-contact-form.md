@@ -18,14 +18,13 @@
 
 ## Context
 
-The site needs a way for a recruiter to make contact. Three properties are required: the owner's
+The site needs a way for a visitor to make contact. Three properties are required: the owner's
 personal email address and phone number stay unpublished
 ([content-policy.md](../content-policy.md)); the channel works when a third party is down; and it
 does not become a spam or cost liability.
 
-The audience arrives from LinkedIn, from a resume that lists a LinkedIn URL, or from search. For
-recruiters specifically, **LinkedIn is already the channel they prefer and the one they trust** — it
-gives them a profile, a message history, and a reply they can track.
+Most visitors arrive from LinkedIn or from search. For them, **LinkedIn is already a channel they
+know and trust** — it gives them a profile, a message history, and a reply they can track.
 
 An earlier draft of the spec specified the full form implementation — a Pages Function, a verified
 sender, Turnstile with server-side verification, throttling, a honeypot — _and_ listed "after
@@ -48,7 +47,7 @@ real test send, all **before** any UI work.
 ### The full form, as originally specified
 
 - **Pros:** a contact path that does not route through a third party; a self-contained demonstration
-  of server-side validation and anti-abuse, which is relevant work-sample material.
+  of server-side validation and anti-abuse, which is worth showing.
 - **Cons:** an email provider, a verified sender domain, three DNS record types, a CAPTCHA with
   server-side verification, a rate-limiting store, and a secret in a deployment environment — six
   dependencies and a public POST endpoint, to replicate a channel the audience already uses. It also
@@ -71,9 +70,9 @@ real test send, all **before** any UI work.
 
 - **Pros:** no endpoint to own, harden, or monitor; working in minutes.
 - **Cons:** a third-party script or origin on a page whose budget is zero third parties and zero
-  JavaScript. The visitor's message passes through a vendor the owner has not vetted. And on a
-  portfolio for platform and infrastructure roles, outsourcing the one piece of server-side
-  engineering on the site is a conspicuous choice.
+  JavaScript. The visitor's message passes through a vendor the owner has not vetted. And on an
+  engineering portfolio, outsourcing the one piece of server-side engineering on the site is a
+  conspicuous choice.
 - **Rejected:** it costs the page's performance and privacy properties to save work that is already
   deferred.
 

@@ -13,10 +13,10 @@ published** — read before touching copy, the resume, or any asset) ·
 
 ## The standard
 
-This repository is a work sample. A recruiter reads the site; an engineer reads the repo. The second
-audience is a product requirement, not a side effect, so **the repository itself is held to the same
-bar as the code in it**: the commit history, the PR descriptions, the directory layout and the
-documentation are all part of what is being evaluated.
+This repository is public work. Visitors read the site; engineers read the repo. The second audience
+is a product requirement, not a side effect, so **the repository itself is held to the same bar as
+the code in it**: the commit history, the PR descriptions, the directory layout and the
+documentation all count.
 
 The bar is: **a Staff engineer could open any part of this repo and find a deliberate decision, not
 an accident.** Concretely, every change should be able to answer yes to all five:
