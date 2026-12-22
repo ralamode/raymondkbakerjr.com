@@ -56,9 +56,10 @@ that trade-off is accepted, not overlooked.
 The homepage says who its owner is, draws the career as one line, and points at where to go next.
 The detail lives at `/about`, where someone who wants it has asked for it.
 
-**The career path hides nothing.** Every chapter is on the page at once, as an ordered list under a
-decorative SVG, rather than as tabs that open one at a time. That is what lets it work with no
-JavaScript, and it means the whole path can be read without knowing to click.
+**The career path is interactive without JavaScript.** On a wide screen each stop is a native radio
+button: hovering previews a chapter, and choosing one keeps it open. The browser supplies the state,
+the arrow keys and the screen-reader semantics that a scripted tab list would have to rebuild. On a
+narrow screen, or in a browser without `:has()`, every chapter is shown instead.
 
 **The GitHub graph is fetched when the site is built, not when it is read.** The build reads the
 public page fragment GitHub draws its own profile graph from and writes a static SVG, so there is no

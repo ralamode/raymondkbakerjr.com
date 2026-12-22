@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 
 /**
  * The homepage's accessibility and layout claims, as assertions.
@@ -66,18 +66,97 @@ test('exposes the structure a screen reader needs', async ({ page }) => {
   }
 });
 
-test('puts each chapter under its stop on the drawing', async ({ page }) => {
-  // The line and the text are separate elements that only agree by arithmetic: six equal columns
-  // against stops 200 units apart. Adding a chapter without a stop is the likely way to break it.
-  for (const width of [960, 1280]) {
+test('puts every stop on the line and keeps the labels clear of each other', async ({ page }) => {
+  // The stops are HTML and the line is SVG, and they only agree by arithmetic. Adding a chapter
+  // without extending the line is the likely way to break it.
+  for (const width of [1088, 1280]) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto('/');
-    const left = (nodes: Element[]) => nodes.map((n) => n.getBoundingClientRect().left);
-    const stops = await page.locator('.stop').evaluateAll(left);
-    const chapters = await page.locator('.chapters > li').evaluateAll(left);
-    expect(chapters).toHaveLength(stops.length);
-    stops.forEach((x, i) => expect(Math.abs(x - chapters[i]), `stop ${i}`).toBeLessThan(4));
+    const off = await page.evaluate(() => {
+      const line = document.querySelector<SVGPathElement>('.filament')!;
+      const toScreen = line.getScreenCTM()!;
+      const length = line.getTotalLength();
+      const points = Array.from({ length: 1201 }, (_, i) =>
+        line.getPointAtLength((length * i) / 1200).matrixTransform(toScreen),
+      );
+      return [...document.querySelectorAll('.stop')].map((stop) => {
+        const box = stop.getBoundingClientRect();
+        const x = box.left + box.width / 2;
+        const y = box.top + box.height / 2;
+        return Math.min(...points.map((p) => Math.hypot(p.x - x, p.y - y)));
+      });
+    });
+    expect(off).toHaveLength(6);
+    off.forEach((d, i) => expect(d, `stop ${i} at ${width}px`).toBeLessThan(2));
+
+    // The headings and titles share a grid with overlapping areas, so check they do not collide.
+    const edges = await page.evaluate(() => {
+      const boxes = (selector: string) =>
+        [...document.querySelectorAll(selector)].map((el) => el.getBoundingClientRect());
+      return {
+        eraBottom: Math.max(...boxes('.era > h3').map((b) => b.bottom)),
+        nameTop: Math.min(...boxes('.chapter .name').map((b) => b.top)),
+        nameBottom: Math.max(...boxes('.chapter .name').map((b) => b.bottom)),
+        panelTop: Math.min(...boxes('.panel').map((b) => b.top)),
+      };
+    });
+    expect(edges.nameTop).toBeGreaterThanOrEqual(edges.eraBottom);
+    expect(edges.panelTop).toBeGreaterThanOrEqual(edges.nameBottom);
   }
+});
+
+test.describe('career path', () => {
+  const panel = (page: Page, text: string) => page.locator('.panel', { hasText: text });
+
+  test('previews a chapter on hover and keeps the chosen one', async ({ page }) => {
+    await page.goto('/');
+    const chosen = panel(page, 'opt-in CI cache');
+    const other = panel(page, 'workout planner');
+    await expect(chosen).toBeVisible();
+    await expect(other).toBeHidden();
+
+    // The stop itself is the target, not only the words under it.
+    await page.locator('.stop').last().hover();
+    await expect(other).toBeVisible();
+    await expect(chosen).toBeHidden();
+
+    // WCAG 1.4.13: what hover reveals must survive the pointer moving onto it.
+    await other.getByRole('link').hover();
+    await expect(other).toBeVisible();
+
+    await page.getByRole('heading', { level: 1 }).hover();
+    await expect(chosen).toBeVisible();
+
+    await page.locator('.target').last().click();
+    await page.getByRole('heading', { level: 1 }).hover();
+    await expect(other).toBeVisible();
+    await expect(chosen).toBeHidden();
+  });
+
+  test('works from the keyboard, with visible focus', async ({ page }) => {
+    await page.goto('/');
+    for (let i = 0; i < 4; i++) await page.keyboard.press('Tab');
+    const current = page.getByRole('radio', { name: /Developer experience/ });
+    await expect(current).toBeFocused();
+    await expect(page.locator('.name', { hasText: 'Developer experience' })).toHaveCSS(
+      'outline-style',
+      'solid',
+    );
+
+    await page.keyboard.press('ArrowLeft');
+    await expect(page.getByRole('radio', { name: /UX and accessibility/ })).toBeChecked();
+    await expect(panel(page, 'design system migration')).toBeVisible();
+    await expect(panel(page, 'opt-in CI cache')).toBeHidden();
+  });
+
+  test('shows every chapter on a narrow screen', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 900 });
+    await page.goto('/');
+    const panels = page.locator('.panel');
+    await expect(panels).toHaveCount(6);
+    for (const each of await panels.all()) await expect(each).toBeVisible();
+    await expect(page.getByRole('radio')).toHaveCount(0);
+  });
 });
 
 test('shows the GitHub activity graph', async ({ page }) => {
@@ -111,6 +190,8 @@ test('is operable by keyboard, with a visible focus indicator', async ({ page })
 });
 
 test('gives each link a 44px touch target', async ({ page }) => {
+  // Narrow, where every chapter and so every link is on the page at once.
+  await page.setViewportSize({ width: 390, height: 900 });
   await page.goto('/');
   for (const name of [
     'GitHub',
@@ -127,7 +208,7 @@ test('gives each link a 44px touch target', async ({ page }) => {
 
 // 320px is where layouts break. 640px is the CSS viewport a 1280px window gives at 200% browser
 // zoom, which is a WCAG requirement and not merely a narrow phone.
-for (const width of [320, 375, 640, 768, 960, 1024, 1440]) {
+for (const width of [320, 375, 640, 768, 1024, 1088, 1440]) {
   test(`does not overflow horizontally at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     await page.goto('/');

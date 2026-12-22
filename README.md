@@ -61,9 +61,9 @@ Astro reports anonymous build telemetry by default. CI disables it with
 ### Editing content
 
 The homepage is `src/pages/index.astro`, with its two larger pieces beside it in `src/components/`.
-The career chapters are a typed list at the top of `CareerPath.astro`; each one sits under a stop on
-the drawing, so adding a chapter means adding a stop. `/about` is a single file. There is no
-separate content layer.
+The career chapters are a typed list at the top of `CareerPath.astro`; each one carries the height
+of its stop, so adding a chapter also means extending the drawn line. `/about` is a single file.
+There is no separate content layer.
 
 Before editing copy, the resume, or anything under `public/`, read
 [docs/content-policy.md](./docs/content-policy.md). This repository's history is permanent, so that
