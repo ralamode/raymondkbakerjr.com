@@ -164,7 +164,7 @@ test('shows the GitHub activity graph', async ({ page }) => {
   // The build leaves the graph out when GitHub's page cannot be read, so that a deploy never
   // depends on it. This is where a change to that page is noticed.
   await expect(page.locator('figcaption')).toHaveText(
-    /^\s*[\d,]+ GitHub contributions in the last year\s*$/,
+    /^\s*[\d,]+ GitHub contributions since [A-Z][a-z]+ \d{4}\s*$/,
   );
   await expect(page.locator('figure svg path').first()).toBeVisible();
 });
