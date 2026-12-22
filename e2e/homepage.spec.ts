@@ -108,44 +108,135 @@ test.describe('career path', () => {
   const panel = (page: Page, text: string) => page.locator('.panel', { hasText: text });
 
   test('previews a chapter on hover and keeps the chosen one', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 1200 });
     await page.goto('/');
-    const chosen = panel(page, 'opt-in CI cache');
-    const other = panel(page, 'workout planner');
-    await expect(chosen).toBeVisible();
-    await expect(other).toBeHidden();
+    const latest = panel(page, 'workout planner');
+    const first = panel(page, 'Four companies');
+    await expect(latest).toBeVisible();
+    await expect(first).toBeHidden();
 
     // The stop itself is the target, not only the words under it.
-    await page.locator('.stop').last().hover();
-    await expect(other).toBeVisible();
-    await expect(chosen).toBeHidden();
+    await page.locator('.stop').first().hover();
+    await expect(first).toBeVisible();
+    await expect(latest).toBeHidden();
 
     // WCAG 1.4.13: what hover reveals must survive the pointer moving onto it.
-    await other.getByRole('link').hover();
-    await expect(other).toBeVisible();
+    await first.getByRole('listitem').first().hover();
+    await expect(first).toBeVisible();
 
-    await page.getByRole('heading', { level: 1 }).hover();
-    await expect(chosen).toBeVisible();
+    // Leaving by any side comes back to the latest chapter, until another is chosen.
+    const drawing = (await page.locator('.drawing').boundingBox())!;
+    const beside = drawing.y + drawing.height / 2;
+    for (const [x, y] of [
+      [10, beside],
+      [1430, beside],
+      [700, 5],
+    ]) {
+      await page.locator('.stop').first().hover();
+      await expect(first).toBeVisible();
+      await page.mouse.move(x, y);
+      await expect(latest).toBeVisible();
+      await expect(first).toBeHidden();
+    }
 
-    await page.locator('.target').last().click();
-    await page.getByRole('heading', { level: 1 }).hover();
-    await expect(other).toBeVisible();
-    await expect(chosen).toBeHidden();
+    await page.locator('.target').first().click();
+    await page.mouse.move(700, 5);
+    await expect(first).toBeVisible();
+    await expect(latest).toBeHidden();
+  });
+
+  test('keeps the nozzle, underline and shade on the current chapter', async ({ page }) => {
+    // The stops' positions along the line are written out in CSS, so a changed line breaks them.
+    // Reduced motion also has to skip the animation, or these positions would be read mid-flight.
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    // Tall enough that hovering never scrolls, which would move every position.
+    await page.setViewportSize({ width: 1280, height: 1600 });
+    await page.goto('/');
+    const tip = async () => {
+      const box = (await page.locator('.nozzle').boundingBox())!;
+      return { x: box.x + box.width / 2, y: box.y + box.height };
+    };
+    const underline = () =>
+      page
+        .locator('.eras')
+        .evaluate((el) => parseFloat(getComputedStyle(el, '::after').translate) / 100);
+
+    const checkAt = async (i: number) => {
+      await expect.poll(underline, `underline under ${i}`).toBe(i);
+      const stop = (await page.locator('.stop').nth(i).boundingBox())!;
+      const { x, y } = await tip();
+      expect(Math.abs(x - (stop.x + stop.width / 2)), `stop ${i} across`).toBeLessThan(1.5);
+      expect(y, `stop ${i} clear of the dot`).toBeLessThan(stop.y);
+      expect(stop.y - y, `stop ${i} close to the dot`).toBeLessThan(12);
+      const shade = await page.locator('.shade').evaluate((el) => getComputedStyle(el).clipPath);
+      expect(shade, `shade up to ${i}`).toContain(` ${1120 - i * 200}px `);
+    };
+
+    await checkAt(5);
+    for (let i = 0; i < 6; i++) {
+      await page.locator('.target').nth(i).hover();
+      await checkAt(i);
+    }
+
+    // Everything returns to the chosen chapter together, and stays with a newly chosen one.
+    await page.mouse.move(0, 0);
+    await checkAt(5);
+    await page.locator('.target').nth(1).click();
+    await page.mouse.move(0, 0);
+    await page.waitForTimeout(300);
+    await checkAt(1);
+  });
+
+  test('is settled as soon as the window becomes wide enough for the line', async ({ page }) => {
+    // Animated or delayed styles would otherwise start here, with every chapter's text overlapping.
+    await page.setViewportSize({ width: 390, height: 900 });
+    await page.goto('/');
+    await page.setViewportSize({ width: 1280, height: 900 });
+    const state = await page.evaluate(() => ({
+      panels: [...document.querySelectorAll('.panel')].filter(
+        (el) => getComputedStyle(el).visibility === 'visible',
+      ).length,
+      moving: document.getAnimations().length,
+    }));
+    expect(state).toEqual({ panels: 1, moving: 0 });
+  });
+
+  test('shows only the current chapter and its era at full strength', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/');
+    const lit = () =>
+      page.locator('.eras').evaluate((el) => {
+        const full = getComputedStyle(el.querySelector('.panel')!).getPropertyValue('--foreground');
+        const probe = el.appendChild(document.createElement('li'));
+        probe.style.color = full;
+        const white = getComputedStyle(probe).color;
+        probe.remove();
+        return [...el.querySelectorAll('h3, .dates, .name, .highlight')]
+          .filter((each) => getComputedStyle(each).color === white)
+          .map((each) => each.textContent!.trim().split(/\s+/)[0]);
+      });
+
+    await expect.poll(lit).toEqual(['mat-plan', '2026–present', 'Side', '1,000+']);
+    await page.locator('.target').nth(4).hover();
+    await expect.poll(lit).toEqual(['LinkedIn', '2013–2026', 'Developer', '~26,000']);
+    await page.mouse.move(0, 0);
+    await expect.poll(lit).toEqual(['mat-plan', '2026–present', 'Side', '1,000+']);
   });
 
   test('works from the keyboard, with visible focus', async ({ page }) => {
     await page.goto('/');
     for (let i = 0; i < 3; i++) await page.keyboard.press('Tab');
-    const current = page.getByRole('radio', { name: /Developer experience/ });
+    const current = page.getByRole('radio', { name: /Side project/ });
     await expect(current).toBeFocused();
-    await expect(page.locator('.name', { hasText: 'Developer experience' })).toHaveCSS(
+    await expect(page.locator('.name', { hasText: 'Side project' })).toHaveCSS(
       'outline-style',
       'solid',
     );
 
     await page.keyboard.press('ArrowLeft');
-    await expect(page.getByRole('radio', { name: /UX and accessibility/ })).toBeChecked();
-    await expect(panel(page, 'design system migration')).toBeVisible();
-    await expect(panel(page, 'opt-in CI cache')).toBeHidden();
+    await expect(page.getByRole('radio', { name: /Developer experience/ })).toBeChecked();
+    await expect(panel(page, 'opt-in CI cache')).toBeVisible();
+    await expect(panel(page, 'workout planner')).toBeHidden();
   });
 
   test('shows every chapter on a narrow screen', async ({ page }) => {

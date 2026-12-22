@@ -62,6 +62,12 @@ button: hovering previews a chapter, and choosing one keeps it open. The browser
 the arrow keys and the screen-reader semantics that a scripted tab list would have to rebuild. On a
 narrow screen, or in a browser without `:has()`, every chapter is shown instead.
 
+**One piece of motion, and it carries information.** The printer nozzle, the printed line, the
+shaded ground under it and the underline all mark the current chapter. All four are computed from
+two animated CSS numbers, so they arrive together. A reader who prefers reduced motion gets the same
+positions without the travel. The path sits in a full-width band of one colour, the same in both
+colour schemes.
+
 **The GitHub graph is fetched when the site is built, not when it is read.** The build reads the
 public page fragment GitHub draws its own profile graph from and writes a static SVG, so there is no
 token, no third-party proxy, and no request from the visitor's browser. Two consequences are

@@ -43,19 +43,22 @@ const { title, description, path, wide = false } = Astro.props;
    * and matches the palette this site was designed against. `color-scheme` is declared in both so
    * form controls, scrollbars and the canvas follow suit.
    *
-   * Contrast is measured, not eyeballed. Against their backgrounds: foreground 16.77:1 dark and
-   * 16.71:1 light, muted 8.05:1 and 6.57:1, accent 8.84:1 and 5.76:1. WCAG AA needs 4.5:1 for
-   * normal text and 3:1 for a focus indicator, so the accent carries both. e2e/ asserts it.
+   * Contrast is measured, not eyeballed. Against their backgrounds: foreground 16.75:1 dark and
+   * 15.35:1 light, muted 8.05:1 and 6.64:1, accent 8.83:1 and 5.89:1. On the band, which is the
+   * same in both: 7.18:1, and 5.23:1 for the faded labels. WCAG AA needs 4.5:1 for normal text and
+   * 3:1 for a focus indicator, so the accent carries both. e2e/ asserts it.
    */
   :root {
     color-scheme: dark;
 
-    --background: #111315;
-    --foreground: #f2f3f5;
-    --muted: #a6abb1;
+    --background: #0f1412;
+    --foreground: #f0f4f1;
+    --muted: #a3ada7;
     --accent: #89b4fa;
-    --filament: #ff8f57;
-    --rule: #2c3035;
+    --filament: #4fc48f;
+    --rule: #29322d;
+    --band: #0a6446;
+    --on-band: #fff;
     --column: 480px;
 
     /* Vertical padding that turns a link into a 44px touch target. Named because the gap under a
@@ -67,12 +70,14 @@ const { title, description, path, wide = false } = Astro.props;
     :root {
       color-scheme: light;
 
-      --background: #fafafa;
-      --foreground: #181a1d;
-      --muted: #555b63;
-      --accent: #245fc2;
-      --filament: #b8481a;
-      --rule: #dfe1e4;
+      --background: #f1f6f2;
+      --foreground: #14201a;
+      --muted: #4c5a52;
+      --accent: #1f5fa8;
+      --filament: #0c7350;
+      --rule: #d3ded6;
+      --band: #0a6446;
+      --on-band: #fff;
     }
   }
 
@@ -82,6 +87,7 @@ const { title, description, path, wide = false } = Astro.props;
     min-height: 100dvh;
     background: var(--background);
     color: var(--foreground);
+    overflow-x: clip;
     font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
     /* A word breaks only when it cannot fit on a line of its own, which happens on a narrow screen
        with a large default font size, and sooner with the wider system fonts. */
@@ -107,6 +113,11 @@ const { title, description, path, wide = false } = Astro.props;
 
   main {
     padding-block: clamp(48px, 12vh, 120px);
+  }
+
+  /* The homepage ends in a full-width band that meets the footer. */
+  .wide main {
+    padding-bottom: 0;
   }
 
   /*
