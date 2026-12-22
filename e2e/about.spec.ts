@@ -55,7 +55,7 @@ test('links home and keeps external destinations intact', async ({ page }) => {
   await expect(page.locator('a[target]')).toHaveCount(0);
 
   await page.getByRole('link', { name: 'Home' }).click();
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Ray Baker');
+  await expect(page).toHaveURL('/');
 });
 
 test('keeps a space before an inline link', async ({ page }) => {

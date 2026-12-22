@@ -1,39 +1,109 @@
 ---
 /**
- * The homepage: a name and the links off it. No tagline, bio or footer, by product decision.
- * "Software Engineer" lives in the title and meta description rather than on the page.
+ * The homepage: who this is, the career drawn as one line, and where to go next.
  */
+import CareerPath from '../components/CareerPath.astro';
+import GitHubActivity from '../components/GitHubActivity.astro';
 import BaseLayout from '../layouts/BaseLayout.astro';
 ---
 
 <BaseLayout
   title="Ray Baker | Software Engineer"
-  description="Personal website of Ray Baker, software engineer. Find me on GitHub and LinkedIn."
+  description="Ray Baker is a software engineer who builds web products and the tools teams use to ship them: developer experience, design systems, web performance and accessibility."
   path="/"
+  wide
 >
-  <h1>Ray Baker</h1>
-  <nav aria-label="Primary">
-    <ul>
-      <li>
-        <a href="https://github.com/ralamode">GitHub</a>
-      </li>
-      <li>
-        <a href="https://www.linkedin.com/in/raymondbaker">LinkedIn</a>
-      </li>
-      <li>
-        <a href="/about">About</a>
-      </li>
-    </ul>
-  </nav>
+  <header slot="header">
+    <p class="name">Ray Baker</p>
+    <nav aria-label="Primary">
+      <ul>
+        <li>
+          <a href="https://github.com/ralamode">GitHub</a>
+        </li>
+        <li>
+          <a href="https://www.linkedin.com/in/raymondbaker">LinkedIn</a>
+        </li>
+        <li>
+          <a href="/about">About</a>
+        </li>
+      </ul>
+    </nav>
+  </header>
+
+  <h1>I build web products, and the tools teams use to ship them.</h1>
+  <p class="lede">
+    I’m a software engineer with 18 years in the field. From 2013 to 2026 I was at LinkedIn, working
+    on product, design systems, web performance, accessibility and developer experience.
+  </p>
+
+  <CareerPath />
+
+  <footer slot="footer">
+    <div>
+      <h2>Say hello</h2>
+      <a class="contact" href="https://www.linkedin.com/in/raymondbaker">
+        Message me on LinkedIn
+      </a>
+    </div>
+    <GitHubActivity />
+  </footer>
 </BaseLayout>
 
 <style>
-  /*
-   * 28px of optical space between the name and the links. The anchors carry visually empty
-   * padding to reach a 44px touch target, so it is subtracted here rather than stacking on top:
-   * otherwise the measured gap and the perceived gap disagree.
-   */
-  nav {
-    margin-top: calc(28px - var(--link-pad-block));
+  header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0 32px;
+    padding-top: 16px;
+  }
+
+  .name {
+    margin: 0;
+    font-weight: 700;
+    letter-spacing: -0.015em;
+  }
+
+  h1 {
+    max-width: 15em;
+    font-size: clamp(2.25rem, 6vw, 4.25rem);
+    line-height: 1.08;
+    text-wrap: balance;
+  }
+
+  .lede {
+    max-width: 36rem;
+    margin: 1.5rem 0 clamp(56px, 9vw, 88px);
+    color: var(--muted);
+    font-size: 1.125rem;
+    line-height: 1.6;
+  }
+
+  footer {
+    display: grid;
+    gap: 40px;
+    padding-block: 48px 64px;
+    border-top: 1px solid var(--rule);
+  }
+
+  h2 {
+    margin: 0;
+    font-size: 1.5rem;
+    letter-spacing: -0.025em;
+  }
+
+  .contact {
+    display: inline-block;
+    padding-block: var(--link-pad-block);
+    font-weight: 500;
+    line-height: 1.4;
+  }
+
+  @media (min-width: 60rem) {
+    footer {
+      grid-template-columns: 1fr 2fr;
+      gap: 64px;
+    }
   }
 </style>

@@ -1,0 +1,506 @@
+---
+/**
+ * The career, drawn as one line of 3D-printer filament that is still being laid down.
+ *
+ * On a wide screen each stop is a native radio button: hovering previews its chapter under the
+ * line, and choosing it by click, tap or arrow key keeps it open. The browser supplies the state
+ * and the keyboard behaviour, so this needs no JavaScript. On a narrow screen there is no line to
+ * hover, and every chapter is simply shown.
+ *
+ * Every claim traces to the public resume (docs/content-policy.md). The chapters inside the
+ * LinkedIn era are themes, not dated periods, because the resume does not date them.
+ */
+interface Era {
+  name: string;
+  dates: string;
+  chapters: {
+    title: string;
+    highlight: string;
+    summary: string;
+    points: string[];
+    link?: { href: string; text: string };
+    /** Height of the stop on the drawing, in its 220-unit space. Must sit on the path below. */
+    y: number;
+    open?: boolean;
+  }[];
+}
+
+const eras: Era[] = [
+  {
+    name: 'Before LinkedIn',
+    dates: '2008–2013',
+    chapters: [
+      {
+        title: 'Front ends',
+        highlight: 'NBC.com',
+        summary: 'Four companies, from front-end engineer to front-end lead.',
+        points: [
+          'Front-end engineer at a la mode, and at Digitaria/J. Walter Thompson on NBC.com.',
+          'Senior front-end developer at Eventful.',
+          'Lead front-end engineer at Upkey Interactive.',
+        ],
+        y: 178,
+      },
+    ],
+  },
+  {
+    name: 'LinkedIn',
+    dates: '2013–2026',
+    chapters: [
+      {
+        title: 'Product and growth',
+        highlight: 'Web and iOS',
+        summary: 'Products used by hundreds of millions of people.',
+        points: [
+          'Rebuilt new-member onboarding to lift activation.',
+          'Moved My Network off Java templates and onto Ember.js.',
+          'Helped build the mobile web app and the flagship iOS app’s native launcher.',
+        ],
+        y: 142,
+      },
+      {
+        title: 'Ads platform',
+        highlight: '1.5s+ faster',
+        summary: 'Faster pages for advertisers, with fewer complaints.',
+        points: [
+          'Led the new default landing page for Marketing Solutions, cutting complaints by about 19% as ad spend rose.',
+          'Cut p90 page load on Marketing Overview by more than 1.5 seconds.',
+          'Brought its Core Web Vitals, CLS and LCP, from red back to green.',
+        ],
+        y: 154,
+      },
+      {
+        title: 'UX and accessibility',
+        highlight: '300+ components',
+        summary: 'Interfaces that are accessible by default.',
+        points: [
+          'Tech-led my org’s design system migration across 8 teams, ahead of plan, with zero regressions.',
+          'Rolled it out behind a reversible ramp and visual-regression tests, with no rollbacks.',
+          'Replaced raw HTML controls with accessible components, turning WCAG checks into automated tests.',
+          'Became an Accessibility Champion in 2019.',
+        ],
+        y: 104,
+      },
+      {
+        title: 'Developer experience',
+        highlight: '~26,000 CI hours',
+        summary: 'Builds and tests that engineers can trust, and don’t have to wait for.',
+        points: [
+          'Built an opt-in CI cache that 6 monorepos adopted, saving about 26,000 compute-hours a month.',
+          'Traced flaky tests to a framework bug; the cleanup lifted CI stability from 65% to over 80%.',
+          'Shipped a Playwright test runner as a shared package, with feedback in 1–10 seconds.',
+          'Built an AI agent that diagnoses flaky tests and opens its own fixes: 50+ pull requests, over 80% merged after human review.',
+        ],
+        y: 116,
+        open: true,
+      },
+    ],
+  },
+  {
+    name: 'mat-plan',
+    dates: '2026–present',
+    chapters: [
+      {
+        title: 'Side project',
+        highlight: '250+ merged PRs',
+        summary: 'An open-source workout planner for youth athletes. Still in progress.',
+        points: [
+          'Full-stack TypeScript with React, Next.js and Postgres.',
+          'Accessibility is checked in CI, so a regression fails the build.',
+        ],
+        link: { href: 'https://github.com/ralamode/mat-plan', text: 'See the mat-plan code' },
+        y: 66,
+      },
+    ],
+  },
+];
+
+const ys = eras.flatMap((era) => era.chapters.map((chapter) => chapter.y));
+---
+
+<section aria-labelledby="path-heading">
+  <h2 id="path-heading">How I got here</h2>
+
+  <ol class="eras">
+    <li class="drawing" aria-hidden="true">
+      <svg viewBox="0 0 1200 220">
+        <g class="drops">
+          {ys.map((y, i) => (
+            <line x1={i * 200 + 10} y1={y + 18} x2={i * 200 + 10} y2="220" />
+          ))}
+        </g>
+        <path
+          class="filament"
+          d="M10 178C80 178 140 142 210 142S340 154 410 154S540 104 610 104S740 116 810 116S940 66 1010 66S1085 74 1130 74"
+        ></path>
+        <path class="nozzle" d="M1108 14h44v26l-16 24h-12l-16-24zM1100 0h60v14h-60z"></path>
+      </svg>
+    </li>
+    {eras.map((era) => (
+      <li
+        class="era"
+        style={`--start: ${ys.indexOf(era.chapters[0].y) + 1}; --span: ${era.chapters.length}`}
+      >
+        <h3>
+          {era.name} <span class="dates">{era.dates}</span>
+        </h3>
+        <ol>
+          {era.chapters.map((chapter) => {
+            const id = chapter.title.toLowerCase().replaceAll(' ', '-');
+            const column = ys.indexOf(chapter.y) + 1;
+            return (
+              <li class="chapter" style={`--column: ${column}; --y: ${chapter.y}`}>
+                <input type="radio" name="chapter" id={id} checked={chapter.open} />
+                <h4>
+                  <label for={id}>
+                    <span class="target">
+                      <span class="stop" />
+                    </span>
+                    <span class="name">
+                      {chapter.title} <span class="highlight">{chapter.highlight}</span>
+                    </span>
+                  </label>
+                </h4>
+                <div class="panel">
+                  <p>{chapter.summary}</p>
+                  <div>
+                    <ul>
+                      {chapter.points.map((point) => (
+                        <li>{point}</li>
+                      ))}
+                    </ul>
+                    {chapter.link && <a href={chapter.link.href}>{chapter.link.text}</a>}
+                  </div>
+                </div>
+              </li>
+            );
+          })}
+        </ol>
+      </li>
+    ))}
+  </ol>
+</section>
+
+<style>
+  h2 {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--muted);
+  }
+
+  ol {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  h3 {
+    position: relative;
+    margin: 0;
+    font-size: 1.125rem;
+    font-weight: 700;
+    letter-spacing: -0.015em;
+  }
+
+  .dates {
+    margin-left: 0.25rem;
+    color: var(--muted);
+    font-size: 0.9375rem;
+    font-weight: 400;
+    letter-spacing: 0;
+    white-space: nowrap;
+  }
+
+  h4 {
+    margin: 0;
+    font-size: 0.9375rem;
+    font-weight: 500;
+    color: var(--muted);
+  }
+
+  .highlight {
+    display: block;
+    margin-top: 0.125rem;
+    color: var(--filament);
+    font-size: 1.125rem;
+    font-weight: 700;
+    line-height: 1.3;
+    letter-spacing: -0.02em;
+  }
+
+  .panel p {
+    margin: 0.5rem 0 0;
+    line-height: 1.5;
+  }
+
+  .panel ul {
+    margin: 0.5rem 0 0;
+    padding-left: 1.1rem;
+    list-style: disc;
+  }
+
+  .panel ul li {
+    margin-top: 0.375rem;
+    font-size: 0.9375rem;
+    line-height: 1.55;
+  }
+
+  .panel ul li::marker {
+    color: var(--muted);
+  }
+
+  .panel a {
+    display: inline-block;
+    padding-block: var(--link-pad-block);
+    font-size: 0.9375rem;
+    line-height: 1.4;
+  }
+
+  /*
+   * Narrow: the filament runs down the left edge. It is one repeating tile used as a mask, so it
+   * stays continuous at any text height or font size and still takes its colour from the theme.
+   * The stroke overruns the tile at both ends, or its cut ends show as seams.
+   */
+  .drawing,
+  .stop,
+  input {
+    display: none;
+  }
+
+  .eras {
+    position: relative;
+    margin-top: 1.5rem;
+    padding-left: 40px;
+  }
+
+  .eras::before {
+    content: '';
+    position: absolute;
+    inset: 8px auto 0 0;
+    width: 20px;
+    background: var(--filament);
+    --wave: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='96'%3E%3Cpath d='M10 -48Q18 -24 10 0T10 48T10 96T10 144' fill='none' stroke='%23000' stroke-width='5'/%3E%3C/svg%3E");
+    -webkit-mask: var(--wave) repeat-y;
+    mask: var(--wave) repeat-y;
+  }
+
+  .era + .era {
+    margin-top: 2.5rem;
+  }
+
+  .chapter {
+    max-width: 40rem;
+    margin-top: 1.5rem;
+  }
+
+  h3::before {
+    content: '';
+    position: absolute;
+    top: 0.2em;
+    left: -38px;
+    width: 10px;
+    height: 10px;
+    border: 3px solid var(--filament);
+    border-radius: 50%;
+    background: var(--background);
+  }
+
+  /*
+   * Wide: one grid of six columns, with the lists' own boxes dissolved into it.
+   *
+   *   row 1  the drawing
+   *   row 2  era headings
+   *   row 3  chapter titles; an empty target spans rows 1 to 3, so the whole column is clickable
+   *   row 4  every panel, stacked in one cell so that switching never moves the page
+   *
+   * A browser without :has() keeps the narrow layout, where nothing is hidden.
+   */
+  @supports selector(:has(a)) {
+    @media (min-width: 68rem) {
+      section {
+        container-type: inline-size;
+      }
+
+      .eras {
+        display: grid;
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+        margin-top: 1rem;
+        padding-left: 0;
+      }
+
+      .eras::before,
+      h3::before {
+        display: none;
+      }
+
+      .era,
+      .era > ol,
+      .chapter,
+      h4,
+      label {
+        display: contents;
+      }
+
+      .drawing {
+        display: block;
+        grid-area: 1 / 1 / 2 / -1;
+      }
+
+      svg {
+        display: block;
+        width: 100%;
+        height: auto;
+        overflow: visible;
+      }
+
+      .filament {
+        fill: none;
+        stroke: var(--filament);
+        stroke-width: 9;
+        stroke-linecap: round;
+      }
+
+      .drops {
+        stroke: var(--muted);
+        stroke-width: 1.5;
+        stroke-dasharray: 2 6;
+      }
+
+      .nozzle {
+        fill: var(--muted);
+      }
+
+      h3 {
+        grid-row: 2;
+        grid-column: var(--start) / span var(--span);
+        margin-right: 24px;
+        padding-block: 0.75rem 1.25rem;
+        border-top: 1px solid var(--rule);
+      }
+
+      .dates {
+        display: block;
+        margin: 0.125rem 0 0;
+      }
+
+      input {
+        display: block;
+        grid-area: 3 / var(--column);
+        width: 1px;
+        height: 1px;
+        margin: 0;
+        opacity: 0;
+      }
+
+      .target {
+        position: relative;
+        grid-area: 1 / var(--column) / 4;
+        cursor: pointer;
+      }
+
+      .name {
+        grid-area: 3 / var(--column);
+        padding: 0 16px 1.25rem 0;
+        color: var(--muted);
+        font-size: 0.9375rem;
+        font-weight: 500;
+        cursor: pointer;
+      }
+
+      /* The drawing is 1200 units wide, so one unit is a twelfth of a cqw. */
+      .stop {
+        position: absolute;
+        top: calc(var(--y) * 100cqw / 1200);
+        left: calc(10 * 100cqw / 1200);
+        display: block;
+        box-sizing: border-box;
+        width: 20px;
+        height: 20px;
+        border: 5px solid var(--filament);
+        border-radius: 50%;
+        background: var(--background);
+        translate: -50% -50%;
+      }
+
+      .panel {
+        display: grid;
+        grid-area: 4 / 1 / 5 / -1;
+        grid-template-columns: 1fr 2fr;
+        gap: 48px;
+        align-content: start;
+        padding-top: 1.75rem;
+        border-top: 1px solid var(--rule);
+        visibility: hidden;
+      }
+
+      .panel p {
+        margin: 0;
+        font-size: 1.375rem;
+        font-weight: 600;
+        line-height: 1.35;
+        letter-spacing: -0.02em;
+      }
+
+      .panel ul {
+        margin-top: 0;
+      }
+
+      .panel ul li {
+        font-size: 1rem;
+      }
+
+      .chapter:has(input:checked) .panel {
+        visibility: visible;
+      }
+
+      .chapter:has(input:checked) .stop {
+        background: var(--foreground);
+        scale: 1.4;
+      }
+
+      .chapter:has(input:checked) .name {
+        color: var(--foreground);
+        box-shadow: inset 0 -3px var(--filament);
+      }
+
+      .chapter:has(input:focus-visible) .name {
+        outline: 2px solid var(--accent);
+        outline-offset: 4px;
+        border-radius: 2px;
+      }
+
+      /* A hovered chapter stands in for the chosen one. The panel is inside the chapter, so moving
+         the pointer down into it keeps it open and its link can be reached. */
+      @media (hover: hover) {
+        .eras:has(.chapter:hover) .chapter:not(:hover) .panel {
+          visibility: hidden;
+        }
+
+        .eras:has(.chapter:hover) .chapter:not(:hover) .name {
+          color: var(--muted);
+          box-shadow: none;
+        }
+
+        .eras:has(.chapter:hover) .chapter:not(:hover) .stop {
+          background: var(--background);
+          scale: 1;
+        }
+
+        .chapter:hover .panel {
+          visibility: visible;
+        }
+
+        .chapter:hover .name {
+          color: var(--foreground);
+          box-shadow: inset 0 -3px var(--filament);
+        }
+
+        .chapter:hover .stop {
+          background: var(--foreground);
+          scale: 1.4;
+        }
+      }
+    }
+  }
+</style>

@@ -1,0 +1,135 @@
+---
+/**
+ * GitHub contributions since May 2026, drawn at build time as a static SVG.
+ *
+ * The data comes from the public page fragment GitHub renders its own profile graph from: no token,
+ * no third-party proxy, and no request from the reader's browser. Only dates, levels and counts
+ * are taken from it, never markup.
+ *
+ * If GitHub is unreachable or changes that page, the graph is left out and the build carries on:
+ * a deploy must not depend on it. e2e asserts the graph is present, so CI is what notices.
+ */
+const USER = 'ralamode';
+/** The first day drawn. GitHub's page reaches back one year, so in time that becomes the limit. */
+const FIRST_DAY = '2026-05-01';
+const DAY = 86_400_000;
+const CELL = 9;
+const PITCH = 12;
+
+interface Activity {
+  total: string;
+  /** Month of the first day drawn, e.g. "May 2026". */
+  since: string;
+  weeks: number;
+  /** One SVG path per level, 0 to 4. A path per level rather than a rect per day: ~5x smaller. */
+  levels: string[];
+}
+
+async function loadActivity(): Promise<Activity | null> {
+  try {
+    const response = await fetch(`https://github.com/users/${USER}/contributions`, {
+      signal: AbortSignal.timeout(8000),
+    });
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const page = await response.text();
+
+    // A day's count is only in its tooltip, which points back at the day by id.
+    const counts = new Map(
+      [
+        ...page.matchAll(
+          /for="(contribution-day-component-[\d-]+)"[^>]*>\s*(No|[\d,]+) contribution/g,
+        ),
+      ].map(([, id, count]) => [id, count === 'No' ? 0 : Number(count.replaceAll(',', ''))]),
+    );
+    const year = [
+      ...page.matchAll(/data-date="(\d{4}-\d{2}-\d{2})" id="([\w-]+)" data-level="([0-4])"/g),
+    ].map(([, date, id, level]) => ({
+      time: Date.parse(date),
+      level: Number(level),
+      count: counts.get(id) ?? NaN,
+    }));
+    const days = year
+      .filter(({ time }) => time >= Date.parse(FIRST_DAY))
+      .sort((a, b) => a.time - b.time);
+    const total = days.reduce((sum, { count }) => sum + count, 0);
+    if (year.length < 350 || !days.length || Number.isNaN(total)) {
+      throw new Error('unexpected page format');
+    }
+
+    // Columns are weeks starting on Sunday, so the first one is short unless day one is a Sunday.
+    const start = new Date(days[0].time);
+    const offset = start.getUTCDay();
+    const position = (time: number) => Math.round((time - days[0].time) / DAY) + offset;
+    const levels = ['', '', '', '', ''];
+    days.forEach(({ time, level }) => {
+      const x = Math.floor(position(time) / 7) * PITCH;
+      const y = (position(time) % 7) * PITCH;
+      levels[level] += `M${x} ${y}h${CELL}v${CELL}h-${CELL}z`;
+    });
+    return {
+      total: total.toLocaleString('en-US'),
+      since: start.toLocaleString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' }),
+      weeks: Math.floor(position(days[days.length - 1].time) / 7) + 1,
+      levels,
+    };
+  } catch (error) {
+    console.warn(`GitHub activity left out of this build: ${error}`);
+    return null;
+  }
+}
+
+const activity = await loadActivity();
+---
+
+{activity && (
+  <figure>
+    <figcaption>
+      <strong>{activity.total}</strong> GitHub contributions since {activity.since}
+    </figcaption>
+    <svg
+      viewBox={`0 0 ${activity.weeks * PITCH - (PITCH - CELL)} ${7 * PITCH - (PITCH - CELL)}`}
+      aria-hidden="true"
+    >
+      {activity.levels.map((d, level) => d && <path class={`level-${level}`} d={d} />)}
+    </svg>
+  </figure>
+)}
+
+<style>
+  figure {
+    margin: 0;
+  }
+
+  figcaption {
+    color: var(--muted);
+    font-size: 0.9375rem;
+  }
+
+  strong {
+    color: var(--foreground);
+  }
+
+  svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    margin-top: 0.75rem;
+    fill: var(--filament);
+  }
+
+  .level-0 {
+    fill: var(--rule);
+  }
+
+  .level-1 {
+    fill-opacity: 0.4;
+  }
+
+  .level-2 {
+    fill-opacity: 0.6;
+  }
+
+  .level-3 {
+    fill-opacity: 0.8;
+  }
+</style>

@@ -24,14 +24,14 @@ other than the visitor's.
 
 ## Layers
 
-| Layer     | Choice                                 | Rationale                                                                                    |
-| --------- | -------------------------------------- | -------------------------------------------------------------------------------------------- |
-| Content   | Inline in each page under `src/pages/` | Two pages. A data layer between an author and two files would be indirection, not structure. |
-| Templates | Astro components, static output        | Zero runtime JavaScript by default. See [ADR-0001](./decisions/0001-astro-static-first.md).  |
-| Styles    | Plain CSS, custom-property tokens      | A one-page site does not amortize a framework's bytes or its learning cost.                  |
-| Build     | `astro build` → `dist/`                | Fully static. No SSR adapter.                                                                |
-| Hosting   | Vercel, Git integration                | See [ADR-0002](./decisions/0002-vercel-static-hosting.md).                                   |
-| Contact   | LinkedIn                               | See [ADR-0003](./decisions/0003-defer-contact-form.md).                                      |
+| Layer     | Choice                                        | Rationale                                                                                    |
+| --------- | --------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| Content   | Inline in the page or component it belongs to | Two pages. A data layer between an author and two files would be indirection, not structure. |
+| Templates | Astro components, static output               | Zero runtime JavaScript by default. See [ADR-0001](./decisions/0001-astro-static-first.md).  |
+| Styles    | Plain CSS, custom-property tokens             | A one-page site does not amortize a framework's bytes or its learning cost.                  |
+| Build     | `astro build` → `dist/`                       | Fully static. No SSR adapter.                                                                |
+| Hosting   | Vercel, Git integration                       | See [ADR-0002](./decisions/0002-vercel-static-hosting.md).                                   |
+| Contact   | LinkedIn                                      | See [ADR-0003](./decisions/0003-defer-contact-form.md).                                      |
 
 ## Performance budget
 
@@ -51,15 +51,28 @@ that the page is under 60 KB catches the regressions this site can actually suff
 field Core Web Vitals data, and there will not be, because third-party analytics is a non-goal —
 that trade-off is accepted, not overlooked.
 
-## Why the homepage has no sections
+## What the homepage is for
 
-The homepage shows a name and three links. No tagline, bio, project cards, experience list, nav bar
-or footer. That is a product decision, not an unfinished state: its job is to identify its owner and
-point at where to go next, and anything added to make it look more substantial would work against
-that. The biography lives at `/about`, where someone who wants it has asked for it.
+The homepage says who its owner is, draws the career as one line, and points at where to go next.
+The detail lives at `/about`, where someone who wants it has asked for it.
 
-Several things a portfolio usually needs are still absent on purpose: no `src/data/`, no component
-directory, no routing library, and no page that exists to pad the site out.
+**The career path is interactive without JavaScript.** On a wide screen each stop is a native radio
+button: hovering previews a chapter, and choosing one keeps it open. The browser supplies the state,
+the arrow keys and the screen-reader semantics that a scripted tab list would have to rebuild. On a
+narrow screen, or in a browser without `:has()`, every chapter is shown instead.
+
+**The GitHub graph is fetched when the site is built, not when it is read.** The build reads the
+public page fragment GitHub draws its own profile graph from and writes a static SVG, so there is no
+token, no third-party proxy, and no request from the visitor's browser. Two consequences are
+accepted:
+
+- The graph is as fresh as the last deploy.
+- That fragment is not a documented API. If it cannot be read the build logs a warning and leaves
+  the graph out, so a deploy never depends on it. The browser tests assert that it is present, so CI
+  is where a format change shows up.
+
+Several things a portfolio usually needs are still absent on purpose: no `src/data/`, no routing
+library, and no page that exists to pad the site out.
 
 ### When the layout arrived
 
