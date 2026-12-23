@@ -44,8 +44,8 @@ branch and expensive once it has inbound imports and links.
 
 - **Root** holds only `README.md`, `AGENTS.md`, `CLAUDE.md`, `LICENSE`, and tool-mandated config
   that must sit there (`package.json`, `astro.config.mjs`, `tsconfig.json`, `vercel.json`,
-  `.prettierrc`, `.editorconfig`, `.nvmrc`, `.gitignore`). No stray notes, scratch files, or loose
-  docs.
+  `eslint.config.mjs`, `stylelint.config.mjs`, `.prettierrc`, `.editorconfig`, `.nvmrc`,
+  `.gitignore`). No stray notes, scratch files, or loose docs.
 - **`docs/`** — all project documentation: `architecture.md`, `plan.md`, `definition-of-done.md`,
   `content-policy.md`, `decisions/` (ADRs). One topic per file.
 - **`.github/`** — `SECURITY.md`, `PULL_REQUEST_TEMPLATE.md`, `dependabot.yml`, `workflows/`.
@@ -200,7 +200,7 @@ checked; other docs point here rather than restating it.
 | Formatting                                                                                              | `pnpm format:check`                               | Active |
 | Relative doc links resolve (existence, case, `#fragment`)                                               | `pnpm docs:links`                                 | Active |
 | Secret scanning                                                                                         | `gitleaks` (CI only)                              | Active |
-| Lint                                                                                                    | `pnpm lint`                                       | Active |
+| Lint: code (ESLint, type-aware, accessibility, Playwright) and styles (Stylelint)                       | `pnpm lint`                                       | Active |
 | Typecheck (types + `.astro` templates)                                                                  | `pnpm typecheck` (`astro check` + `tsc --noEmit`) | Active |
 | Production build                                                                                        | `pnpm build`                                      | Active |
 | Build-output assertions (zero JS, byte budget, image dimensions, metadata, no leaked address)           | `pnpm audit:dist`                                 | Active |

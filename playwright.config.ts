@@ -10,7 +10,7 @@ export default defineConfig({
   testDir: './e2e',
   // A failing a11y assertion is a real defect on this site, not flake. Retries would hide it.
   retries: 0,
-  forbidOnly: !!process.env.CI,
+  forbidOnly: Boolean(process.env.CI),
   reporter: process.env.CI ? 'github' : 'list',
   use: {
     baseURL: `http://localhost:${PORT}`,

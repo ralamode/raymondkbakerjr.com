@@ -121,7 +121,9 @@ test('puts every stop on the line and keeps the labels clear of each other', asy
       });
     });
     expect(off).toHaveLength(6);
-    off.forEach((d, i) => expect(d, `stop ${i} at ${width}px`).toBeLessThan(2));
+    off.forEach((d, i) => {
+      expect(d, `stop ${i} at ${width}px`).toBeLessThan(2);
+    });
 
     // The headings and titles share a grid with overlapping areas, so check they do not collide.
     const edges = await page.evaluate(() => {
@@ -425,7 +427,7 @@ test('is operable by keyboard, with a visible focus indicator', async ({ page })
   // `:focus-visible` must actually draw something. An outline removed without a replacement is
   // the most common way a keyboard user gets stranded.
   const outline = await page.evaluate(() => {
-    const s = getComputedStyle(document.activeElement as Element);
+    const s = getComputedStyle(document.activeElement!);
     return { style: s.outlineStyle, width: parseFloat(s.outlineWidth) };
   });
   expect(outline.style).not.toBe('none');

@@ -62,8 +62,9 @@ const scripts = [...index.matchAll(/<script\b([^>]*)>/gi)];
 const shipped = scripts.filter((m) => !/\btype\s*=\s*["']application\/ld\+json["']/i.test(m[1]));
 if (shipped.length > 0) {
   fail(
-    `index.html ships ${shipped.length} <script> tag(s); the budget is zero:\n` +
-      shipped.map((m) => `      <script${m[1]}>`).join('\n'),
+    `index.html ships ${shipped.length} <script> tag(s); the budget is zero:\n${shipped
+      .map((m) => `      <script${m[1]}>`)
+      .join('\n')}`,
   );
 }
 

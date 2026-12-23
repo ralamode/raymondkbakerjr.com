@@ -403,7 +403,9 @@ const chapters = eras.flatMap((era) => era.chapters);
     inset: 8px auto 0 0;
     width: 20px;
     background: var(--filament);
+
     --wave: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='96'%3E%3Cpath d='M10 -48Q18 -24 10 0T10 48T10 96T10 144' fill='none' stroke='%23000' stroke-width='5'/%3E%3C/svg%3E");
+
     -webkit-mask: var(--wave) repeat-y;
     mask: var(--wave) repeat-y;
   }
@@ -445,11 +447,23 @@ const chapters = eras.flatMap((era) => era.chapters);
         container-type: inline-size;
       }
 
+      /*
+       * The two numbers are animated here, and the nozzle, line, shade and underline are all
+       * computed from them, so they set off and arrive together. The delay applies only while
+       * hovering. It ignores chapters the pointer merely crosses on its way to the text, which would
+       * otherwise swap that text before it is reached.
+       */
       .eras {
+        --delay: 0s;
+        --duration: 0.45s;
+
         display: grid;
         grid-template-columns: repeat(6, minmax(0, 1fr));
         margin-top: 1rem;
         padding-left: 0;
+        transition:
+          --on var(--duration) cubic-bezier(0.3, 0, 0.2, 1) var(--delay),
+          --at var(--duration) cubic-bezier(0.3, 0, 0.2, 1) var(--delay);
       }
 
       .eras::before,
@@ -510,6 +524,7 @@ const chapters = eras.flatMap((era) => era.chapters);
         offset-anchor: 0 0;
         offset-rotate: 0deg;
         offset-distance: calc(var(--at) * 1%);
+
         /* Clear of the current stop, which is larger than the line. */
         translate: 0 -12px;
       }
@@ -523,21 +538,6 @@ const chapters = eras.flatMap((era) => era.chapters);
         background: var(--filament);
         translate: calc((var(--on) - 1) * 100%) 0;
         pointer-events: none;
-      }
-
-      /*
-       * The two numbers are animated here, and the nozzle, line, shade and underline are all
-       * computed from them, so they set off and arrive together. The delay applies only while
-       * hovering. It ignores chapters the pointer merely crosses on its way to the text, which would
-       * otherwise swap that text before it is reached.
-       */
-      .eras {
-        --delay: 0s;
-        --duration: 0.45s;
-
-        transition:
-          --on var(--duration) cubic-bezier(0.3, 0, 0.2, 1) var(--delay),
-          --at var(--duration) cubic-bezier(0.3, 0, 0.2, 1) var(--delay);
       }
 
       .eras:not(:has(input:focus-visible, input:checked ~ .panel :focus-visible)):has(
@@ -620,6 +620,7 @@ const chapters = eras.flatMap((era) => era.chapters);
 
       .name {
         grid-area: 3 / var(--column);
+
         /* Split between margin and padding so that the focus ring clears the next label and the
            underline. */
         margin: 0 12px 12px 0;

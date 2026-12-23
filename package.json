@@ -14,7 +14,7 @@
     "build": "astro build",
     "preview": "astro preview",
     "typecheck": "astro check && tsc --noEmit",
-    "lint": "eslint .",
+    "lint": "eslint --max-warnings 0 . && stylelint --max-warnings 0 \"src/**/*.{astro,css}\"",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "docs:links": "node scripts/check-doc-links.mjs",
@@ -35,9 +35,16 @@
     "@playwright/test": "^1.66.1",
     "@types/node": "^26.6.12",
     "eslint": "^10.17.0",
+    "eslint-plugin-astro": "^3.2.3",
+    "eslint-plugin-jsx-a11y-x": "^0.2.1",
+    "eslint-plugin-playwright": "^2.12.3",
     "globals": "^17.15.0",
+    "postcss-html": "^2.0.1",
     "prettier": "^3.10.3",
     "prettier-plugin-astro": "^1.1.2",
-    "typescript": "^6.0.3"
+    "stylelint": "^18.2.0",
+    "stylelint-config-standard": "^41.1.0",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.76.0"
   }
 }
