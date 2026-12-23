@@ -10,8 +10,8 @@
  * of this needs JavaScript. On paper, every chapter is simply shown.
  *
  * Every claim traces to the public resume or a public repository (docs/content-policy.md). The
- * chapters inside the LinkedIn era are themes, not dated periods, because the resume does not date
- * them.
+ * chapters inside the LinkedIn era are themes in roughly the order the work happened. They overlap,
+ * so they carry no dates of their own.
  */
 interface Era {
   name: string;
@@ -54,24 +54,13 @@ const eras: Era[] = [
       {
         title: 'Product and growth',
         highlight: 'Web and iOS',
-        summary: 'Products used by hundreds of millions of people.',
+        summary: 'Helping new members join, and find the people they know.',
         points: [
           'Rebuilt new-member onboarding to lift activation.',
           'Moved My Network off Java templates and onto Ember.js.',
           'Helped build the mobile web app and the flagship iOS app’s native launcher.',
         ],
         y: 142,
-      },
-      {
-        title: 'Ads platform',
-        highlight: '1.5s+ faster',
-        summary: 'Faster pages for advertisers, with fewer complaints.',
-        points: [
-          'Led the new default landing page for Marketing Solutions, cutting complaints by about 19% as ad spend rose.',
-          'Cut p90 page load on Marketing Overview by more than 1.5 seconds.',
-          'Brought its Core Web Vitals, CLS and LCP, from red back to green.',
-        ],
-        y: 154,
       },
       {
         title: 'UX and accessibility',
@@ -83,17 +72,28 @@ const eras: Era[] = [
           'Replaced raw HTML controls with accessible components, turning WCAG checks into automated tests.',
           'Became an Accessibility Champion in 2019.',
         ],
+        y: 154,
+      },
+      {
+        title: 'Ads platform',
+        highlight: '1.5s+ faster',
+        summary: 'Faster pages for advertisers, with fewer complaints.',
+        points: [
+          'Tech-led Marketing Overview, the new default landing page for advertisers, cutting complaints by about 19% as ad spend rose.',
+          'Cut its p90 page load by more than 1.5 seconds.',
+          'Brought its Core Web Vitals, CLS and LCP, from red back to green.',
+        ],
         y: 104,
       },
       {
-        title: 'Developer experience',
+        title: 'AI and developer experience',
         highlight: '~26,000 CI hours',
         summary: 'Builds and tests that engineers can trust, and don’t have to wait for.',
         points: [
-          'Built an opt-in CI cache that 6 monorepos adopted, saving about 26,000 compute-hours a month.',
-          'Traced flaky tests to a framework bug; the cleanup lifted CI stability from 65% to over 80%.',
-          'Shipped a Playwright test runner as a shared package, with feedback in 1–10 seconds.',
           'Built an AI agent that diagnoses flaky tests and opens its own fixes: 50+ pull requests, over 80% merged after human review.',
+          'Built an opt-in CI cache that 6 monorepos adopted, saving about 26,000 compute-hours a month.',
+          'Traced flaky tests to a framework bug; the cleanup lifted CI stability from 65% to over 90%.',
+          'Shipped a Playwright test runner as a shared package, with feedback in 1–10 seconds.',
         ],
         y: 116,
       },
@@ -109,6 +109,7 @@ const eras: Era[] = [
         summary: 'An open-source workout planner for youth athletes. Still in progress.',
         points: [
           'Full-stack TypeScript with React, Next.js and Postgres.',
+          'Built with Claude Code: reviewed plans first, then AI code reviews matched to the risk of each change.',
           'Accessibility is checked in CI, so a regression fails the build.',
         ],
         link: { href: 'https://github.com/ralamode/mat-plan', text: 'See the mat-plan code' },
