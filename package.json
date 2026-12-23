@@ -22,7 +22,7 @@
     "verify": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm docs:links && pnpm build && pnpm audit:dist && pnpm e2e && pnpm audit:deps",
     "screenshots": "node scripts/capture-screenshots.mjs",
     "screenshots:publish": "node scripts/publish-screenshots.mjs",
-    "audit:dist": "node scripts/audit-dist.mjs",
+    "audit:dist": "node scripts/audit-dist.mjs && node --test scripts/audit-dist.test.mjs",
     "e2e": "playwright test"
   },
   "dependencies": {

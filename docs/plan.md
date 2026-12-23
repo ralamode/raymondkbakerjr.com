@@ -42,7 +42,7 @@ a name.
 | M1-5b | `scripts/audit-dist.mjs` and the Playwright a11y / keyboard / overflow suite                                                | Done        |
 | M1-3  | ~~Typed content in `src/data/`~~ dropped: two hand-written pages need no content layer                                      | Dropped     |
 | M1-4  | ~~Contact section + LinkedIn CTA~~ folded into M1-2; the Contact link ships with M2                                         | Dropped     |
-| M1-7  | Metadata: title, description and canonical done in M1-2. Open Graph, `robots.txt`, `sitemap.xml` remain                     | Open        |
+| M1-7  | Metadata: canonical, Open Graph, social card, favicons, structured data, `robots.txt`, `sitemap.xml`                        | Done        |
 | M1-6b | Custom domain `raybaker.dev`, TLS and `www` redirect live; `raymondkbakerjr.com` redirect and preview `noindex` outstanding | In progress |
 | M1-2b | `/about`: biography and selected work, from the canonical resume. Folded into the homepage by M3-7                          | Done        |
 | M1-8  | Verify on a real phone and with keyboard-only navigation                                                                    | Open        |
