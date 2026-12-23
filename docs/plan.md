@@ -97,3 +97,4 @@ the limitation and offers the LinkedIn path**, not that it submits.
 | M3-6 | Homepage career path and build-time GitHub activity graph                                                                               | Done   |
 | M3-7 | Drop `/about`, which the homepage now covers                                                                                            | Done   |
 | M3-8 | Career path as a full-width colour band, with a nozzle that travels to the current chapter                                              | Done   |
+| M3-9 | Strict linting for code, browser tests, markup and styles                                                                               | Done   |

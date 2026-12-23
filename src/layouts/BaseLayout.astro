@@ -84,6 +84,7 @@ const { title, description, path, wide = false } = Astro.props;
     color: var(--foreground);
     overflow-x: clip;
     font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+
     /* A word breaks only when it cannot fit on a line of its own, which happens on a narrow screen
        with a large default font size, and sooner with the wider system fonts. */
     overflow-wrap: anywhere;
@@ -149,6 +150,7 @@ const { title, description, path, wide = false } = Astro.props;
     padding-block: var(--link-pad-block);
     font-size: 1rem;
     font-weight: 500;
+
     /* Explicit, because the 44px touch target is arithmetic: 1rem x 1.4 + 12px x 2 = 44.4px.
        Left to the font's default line box this measures 40px, which is how it regressed the
        first time. e2e asserts the result. */

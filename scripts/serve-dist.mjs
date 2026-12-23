@@ -47,8 +47,8 @@ export async function serveDist(port = DEFAULT_PORT) {
 
       // Confine every request to dist/. `normalize` collapses `..` before the prefix check, so a
       // traversal attempt resolves outside `root` and is refused rather than served.
-      const filePath = resolve(root, '.' + normalize(pathname));
-      if (filePath !== root && !filePath.startsWith(root + '/')) {
+      const filePath = resolve(root, `.${normalize(pathname)}`);
+      if (filePath !== root && !filePath.startsWith(`${root}/`)) {
         res.writeHead(403).end('Forbidden');
         return;
       }
