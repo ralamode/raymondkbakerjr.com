@@ -57,16 +57,28 @@ The homepage says who its owner is, draws the career as one line with the detail
 and points at where to go next. There is no separate about page: it would say the same things twice.
 `/about` redirects to the homepage, temporarily, because the path may be wanted again.
 
-**The career path is interactive without JavaScript.** On a wide screen each stop is a native radio
-button: hovering previews a chapter, and choosing one keeps it open. The browser supplies the state,
-the arrow keys and the screen-reader semantics that a scripted tab list would have to rebuild. On a
-narrow screen, or in a browser without `:has()`, every chapter is shown instead.
+**The career path is interactive without JavaScript.** It has two layouts, and the switch between
+them, at 48rem, is where six labelled columns stop fitting rather than the size of any device.
+
+- **Wide:** each stop is a native radio button. Hovering previews a chapter, and choosing one keeps
+  it open. The browser supplies the state, the arrow keys and the screen-reader semantics that a
+  scripted tab list would have to rebuild. The buttons are a named group, and each is described by
+  its chapter's summary, so a screen reader says what a stop is about as it is reached.
+- **Narrow:** the chapters are a row of cards that snaps as it is swiped, under a smaller drawing
+  whose stops are links to them. Every card is in the document at full length, so nothing depends on
+  the gesture.
+
+On paper, and in a wide browser without `:has()`, every chapter is listed instead.
 
 **One piece of motion, and it carries information.** The printer nozzle, the printed line, the
-shaded ground under it and the underline all mark the current chapter. All four are computed from
-two animated CSS numbers, so they arrive together. A reader who prefers reduced motion gets the same
-positions without the travel. The path sits in a full-width band of one colour, the same in both
-colour schemes.
+shaded ground under it and the underline all mark the current chapter, and all are computed from its
+position, so they arrive together. On a wide screen that position is animated to the chosen stop. On
+a narrow one it is the scroll position of the cards, read by a CSS scroll timeline, and the cards
+begin one place ahead and slide back as the page scrolls to them, which shows that they move. The
+reader's scrolling drives this, so nothing plays by itself. With reduced motion the positions are
+the same, without the travel or the slide. A browser without scroll timelines shows a plain line
+above the same cards. The path sits in a full-width band of one colour, the same in both colour
+schemes.
 
 **The GitHub graph is fetched when the site is built, not when it is read.** The build reads the
 public page fragment GitHub draws its own profile graph from and writes a static SVG, so there is no

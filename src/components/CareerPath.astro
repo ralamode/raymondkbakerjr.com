@@ -3,10 +3,11 @@
  * The career, drawn as one line of 3D-printer filament that is still being laid down.
  *
  * On a wide screen each stop is a native radio button: hovering previews its chapter under the
- * line, and choosing it by click, tap or arrow key keeps it open. The browser supplies the state
- * and the keyboard behaviour, so this needs no JavaScript. The nozzle travels to the current stop
- * and the line re-prints up to it; what lies past it stays faint, still to be printed. On a narrow
- * screen there is no line to hover, and every chapter is simply shown.
+ * line, and choosing it by click, tap or arrow key keeps it open. On a narrow one the chapters are a
+ * row of cards to swipe, under a smaller drawing whose stops link to them. Either way the nozzle
+ * travels to the current stop and the line re-prints up to it; what lies past it stays faint, still
+ * to be printed. The browser supplies the state, the scrolling and the keyboard behaviour, so none
+ * of this needs JavaScript. On paper, every chapter is simply shown.
  *
  * Every claim traces to the public resume or a public repository (docs/content-policy.md). The
  * chapters inside the LinkedIn era are themes, not dated periods, because the resume does not date
@@ -124,10 +125,53 @@ const line =
 
 /** Every chapter in order. Its place here is its column. */
 const chapters = eras.flatMap((era) => era.chapters);
+
+const slug = (title: string) => title.toLowerCase().replaceAll(' ', '-');
+
+/**
+ * The narrow drawing: the same stops, 60 units apart and a little flatter, in a 360 by 150 space.
+ * `reached` is how far along its line each stop is, in percent. As with the wide line's own
+ * percentages, e2e checks that the nozzle lands on each stop.
+ */
+const smallStops = chapters.map(({ y }, i) => ({ x: 30 + i * 60, y: 128 - (178 - y) * 0.7 }));
+const smallLine =
+  'M30 128C60 128 60 102.8 90 102.8S120 111.2 150 111.2S180 76.2 210 76.2S240 84.6 270 84.6S300 49.6 330 49.6C343.5 49.6 343.5 34 357 34';
+const reached = [0, 18.29, 34.94, 54.71, 71.36, 91.13];
+
+/** The nozzle's place for any position between stops: the sum of the stretches covered so far. */
+const smallAt = reached
+  .slice(1)
+  .map((at, i) => `${(at - reached[i]).toFixed(2)} * clamp(0, var(--on) - ${i + 1}, 1)`)
+  .join(' + ');
+
+/** Drawn around its tip, which is the point that rides the line. */
+const nozzle = 'M-22 -60h44v26l-16 24h-12l-16-24zM-30 -74h60v14h-60z';
 ---
 
-<section aria-labelledby="path-heading">
+{/* A group rather than a landmark: it is what names the set of radio buttons when focus enters. */}
+<section role="group" aria-labelledby="path-heading">
   <h2 id="path-heading">How I got here</h2>
+  <p class="hint select">Select a stop to read about it.</p>
+  <p class="hint swipe">Swipe through the chapters.</p>
+
+  <div class="progress">
+    <svg viewBox="0 0 360 150" aria-hidden="true" style={`--at: calc(${smallAt})`}>
+      <path class="shade" d={`${smallLine}V150H30z`} />
+      <path class="filament" d={smallLine} />
+      <path class="filament printed" d={smallLine} pathLength="100" />
+      {smallStops.map(({ x, y }, i) => (
+        <circle class="dot" cx={x} cy={y} r="6.5" style={`--column: ${i + 1}`} />
+      ))}
+      <path class="nozzle" style={`offset-path: path('${smallLine}')`} d={nozzle} />
+    </svg>
+    <nav aria-label="Chapters">
+      {chapters.map(({ title }) => (
+        <a href={`#${slug(title)}-card`}>
+          <span>{title}</span>
+        </a>
+      ))}
+    </nav>
+  </div>
 
   <ol class="eras">
     <li class="drawing" aria-hidden="true">
@@ -140,12 +184,7 @@ const chapters = eras.flatMap((era) => era.chapters);
         <path class="shade" d={`${line}V219H10z`} />
         <path class="filament" d={line} />
         <path class="filament printed" d={line} pathLength="100" />
-        {/* Drawn around its tip, which is the point that rides the line. */}
-        <path
-          class="nozzle"
-          style={`offset-path: path('${line}')`}
-          d="M-22 -60h44v26l-16 24h-12l-16-24zM-30 -74h60v14h-60z"
-        />
+        <path class="nozzle" style={`offset-path: path('${line}')`} d={nozzle} />
       </svg>
     </li>
     {eras.map((era) => (
@@ -158,34 +197,47 @@ const chapters = eras.flatMap((era) => era.chapters);
         </h3>
         <ol>
           {era.chapters.map((chapter) => {
-            const id = chapter.title.toLowerCase().replaceAll(' ', '-');
+            const id = slug(chapter.title);
             const column = chapters.indexOf(chapter) + 1;
             return (
               <li
                 class="chapter"
+                id={`${id}-card`}
                 data-column={column}
                 style={`--column: ${column}; --y: ${chapter.y}`}
               >
-                <input type="radio" name="chapter" id={id} checked={chapter.open} />
-                <h4>
-                  <label for={id}>
-                    <span class="target">
-                      <span class="stop" />
-                    </span>
-                    <span class="name">
-                      {chapter.title} <span class="highlight">{chapter.highlight}</span>
-                    </span>
-                  </label>
-                </h4>
-                <div class="panel">
-                  <p>{chapter.summary}</p>
-                  <div>
-                    <ul>
-                      {chapter.points.map((point) => (
-                        <li>{point}</li>
-                      ))}
-                    </ul>
-                    {chapter.link && <a href={chapter.link.href}>{chapter.link.text}</a>}
+                <div class="card">
+                  {/* A card stands alone, so it repeats the heading that screen readers already have. */}
+                  <p class="when" aria-hidden="true">
+                    {era.name} <span class="dates">{era.dates}</span>
+                  </p>
+                  <input
+                    type="radio"
+                    name="chapter"
+                    id={id}
+                    aria-describedby={`${id}-summary`}
+                    checked={chapter.open}
+                  />
+                  <h4>
+                    <label for={id}>
+                      <span class="target">
+                        <span class="stop" />
+                      </span>
+                      <span class="name">
+                        {chapter.title} <span class="highlight">{chapter.highlight}</span>
+                      </span>
+                    </label>
+                  </h4>
+                  <div class="panel">
+                    <p id={`${id}-summary`}>{chapter.summary}</p>
+                    <div>
+                      <ul>
+                        {chapter.points.map((point) => (
+                          <li>{point}</li>
+                        ))}
+                      </ul>
+                      {chapter.link && <a href={chapter.link.href}>{chapter.link.text}</a>}
+                    </div>
                   </div>
                 </div>
               </li>
@@ -211,6 +263,18 @@ const chapters = eras.flatMap((era) => era.chapters);
     initial-value: 0;
   }
 
+  @property --swiped {
+    syntax: '<number>';
+    inherits: true;
+    initial-value: 0;
+  }
+
+  @property --arriving {
+    syntax: '<number>';
+    inherits: true;
+    initial-value: 0;
+  }
+
   /*
    * A band of colour across the whole window, with its content still in the page's column. Where
    * scrollbars take up room, 100vw is slightly wider than the page; `body` clips the difference.
@@ -230,6 +294,7 @@ const chapters = eras.flatMap((era) => era.chapters);
     padding: 48px calc(50vw - 50%) 56px;
     background: var(--band);
     color: var(--foreground);
+    container-type: inline-size;
   }
 
   /*
@@ -319,6 +384,12 @@ const chapters = eras.flatMap((era) => era.chapters);
     font-weight: 600;
   }
 
+  .hint {
+    margin: 0.25rem 0 0;
+    color: var(--faded);
+    font-size: 0.9375rem;
+  }
+
   ol {
     margin: 0;
     padding: 0;
@@ -380,11 +451,51 @@ const chapters = eras.flatMap((era) => era.chapters);
     line-height: 1.4;
   }
 
+  svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+  }
+
+  .filament {
+    fill: none;
+    stroke: var(--filament);
+    stroke-width: 9;
+    stroke-linecap: round;
+    opacity: 0.35;
+  }
+
+  .printed {
+    opacity: 1;
+    stroke-dasharray: 100 200;
+    stroke-dashoffset: calc(100px - var(--at) * 1px);
+  }
+
+  /* The ground covered so far: everything under the line up to the current stop. The shape is
+     1120 units wide and the stops are 200 apart. */
+  .shade {
+    fill: var(--foreground);
+    opacity: 0.14;
+    clip-path: inset(0 calc(1120px - (var(--on) - 1) * 200px) 0 0);
+  }
+
+  .nozzle {
+    fill: var(--filament);
+    offset-anchor: 0 0;
+    offset-rotate: 0deg;
+    offset-distance: calc(var(--at) * 1%);
+  }
+
   /*
-   * Narrow: the filament runs down the left edge. It is one repeating tile used as a mask, so it
-   * stays continuous at any text height or font size and still takes its colour from the theme.
+   * On paper, and in a browser that can do neither layout below: a plain list of every chapter,
+   * with the filament down the left edge. It is one repeating tile used as a mask, so it stays
+   * continuous at any text height or font size and still takes its colour from the theme.
    * The stroke overruns the tile at both ends, or its cut ends show as seams.
    */
+  .hint,
+  .progress,
+  .when,
   .drawing,
   .stop,
   input {
@@ -432,6 +543,221 @@ const chapters = eras.flatMap((era) => era.chapters);
   }
 
   /*
+   * Narrow: a row of cards that snaps, starting at the first chapter.
+   *
+   * `--swiped` is how many cards the row has moved, read from its scroll position. `--arriving` runs
+   * from 1 to 0 as the page scrolls to the section, and starts the row one card ahead, so that it
+   * slides into place and shows that it can be moved. The drawing follows the sum of the two. The
+   * reader's own scrolling drives both; nothing plays by itself.
+   */
+  @media screen and (max-width: 47.99rem) {
+    section {
+      --card: min(96cqw, 28rem);
+      --gap: 12px;
+      --gutter: calc(50vw - 50cqw);
+      --ahead: calc(min(1, 5 - var(--swiped)) * var(--arriving));
+      --on: calc(1 + var(--swiped) + var(--ahead));
+
+      timeline-scope: --cards;
+    }
+
+    .swipe {
+      display: block;
+    }
+
+    .progress {
+      position: relative;
+      display: block;
+      max-width: 28rem;
+      margin-block: 0.5rem 1rem;
+      border-bottom: 1px solid var(--rule);
+    }
+
+    .progress::after {
+      content: '';
+      position: absolute;
+      bottom: -2px;
+      left: 0;
+      width: calc(100% / 6);
+      height: 3px;
+      background: var(--filament);
+      translate: calc((var(--on) - 1) * 100%) 0;
+    }
+
+    .progress .filament {
+      stroke-width: 5;
+    }
+
+    .progress .shade {
+      clip-path: inset(0 calc(327px - (var(--on) - 1) * 60px) 0 0);
+    }
+
+    .progress .nozzle {
+      transform: translateY(-7px) scale(0.45);
+    }
+
+    /* A stop fills and grows as the nozzle comes within half the way to its neighbour. */
+    .dot {
+      --away: calc(var(--on) - var(--column));
+      --near: clamp(0, 1 - 2 * max(var(--away), -1 * var(--away)), 1);
+
+      r: calc(6.5px + 2px * var(--near));
+      fill: color-mix(in srgb, var(--filament) calc(var(--near) * 100%), var(--band));
+      stroke: var(--filament);
+      stroke-width: 3.5;
+    }
+
+    nav {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+    }
+
+    nav a:focus-visible {
+      outline-offset: -3px;
+    }
+
+    nav span,
+    h3 {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+
+    .eras {
+      display: flex;
+      gap: var(--gap);
+      margin: 0 calc(-1 * var(--gutter));
+      padding: 0 calc(var(--gutter) + 100cqw - var(--card)) 0 var(--gutter);
+      overflow-x: auto;
+      overscroll-behavior-x: contain;
+      scroll-padding-inline-start: var(--gutter);
+      scroll-snap-type: x mandatory;
+      scroll-timeline: --cards inline;
+      scrollbar-width: none;
+    }
+
+    .eras::before {
+      display: none;
+    }
+
+    .era,
+    .era > ol {
+      display: contents;
+    }
+
+    /* The margin keeps the drawing in view when one of its stops is followed. */
+    .chapter {
+      flex: 0 0 var(--card);
+      max-width: none;
+      margin: 0;
+      scroll-margin-top: calc(min(100cqw, 28rem) * 0.42 + 7rem);
+      scroll-snap-align: start;
+      scroll-snap-stop: always;
+    }
+
+    /* It is the card that slides, not its place in the row: some browsers snap to where a place
+       appears to be, so a swipe during the slide would come to rest between two. The border is what
+       a high-contrast theme shows. */
+    .card {
+      box-sizing: border-box;
+      height: 100%;
+      padding: 20px;
+      border: 1px solid transparent;
+      border-radius: 16px;
+      background: color-mix(in srgb, #000 18%, var(--band));
+      translate: calc(var(--ahead) * -1 * (var(--card) + var(--gap))) 0;
+    }
+
+    .when {
+      display: block;
+      margin: 0 0 0.75rem;
+      font-size: 0.9375rem;
+      font-weight: 700;
+    }
+
+    .highlight {
+      font-size: 1.75rem;
+      line-height: 1.2;
+    }
+
+    .panel p {
+      margin-top: 0.75rem;
+      font-size: 1.0625rem;
+      font-weight: 600;
+      line-height: 1.4;
+    }
+
+    @supports (animation-timeline: view()) and (timeline-scope: --cards) {
+      section {
+        /* Written out, because the build's minifier folds `animation-timeline` into the `animation`
+           shorthand, which browsers then reject. */
+        animation-name: swipe, arrive;
+        animation-timing-function: linear;
+        animation-fill-mode: both;
+        animation-timeline: --cards, view();
+        animation-range:
+          normal,
+          entry 45% entry 85%;
+      }
+    }
+
+    /* Without them nothing can follow the cards, so the drawing is only the line. */
+    @supports not ((animation-timeline: view()) and (timeline-scope: --cards)) {
+      .printed {
+        stroke-dasharray: none;
+      }
+
+      .dot {
+        fill: var(--band);
+        r: 6.5px;
+      }
+
+      .progress::after,
+      .progress .shade,
+      .progress .nozzle {
+        display: none;
+      }
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      .eras {
+        scroll-behavior: smooth;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      section {
+        --ahead: 0;
+      }
+    }
+  }
+
+  @keyframes swipe {
+    from {
+      --swiped: 0;
+    }
+
+    to {
+      --swiped: 5;
+    }
+  }
+
+  @keyframes arrive {
+    from {
+      --arriving: 1;
+    }
+
+    to {
+      --arriving: 0;
+    }
+  }
+
+  /*
    * Wide: one grid of six columns, with the lists' own boxes dissolved into it.
    *
    *   row 1  the drawing
@@ -439,12 +765,12 @@ const chapters = eras.flatMap((era) => era.chapters);
    *   row 3  chapter titles; an empty target spans rows 1 to 3, so the whole column is clickable
    *   row 4  every panel, stacked in one cell so that switching never moves the page
    *
-   * A browser without :has() keeps the narrow layout, where nothing is hidden.
+   * A browser without :has() keeps the plain list, where nothing is hidden.
    */
   @supports selector(:has(a)) {
-    @media (min-width: 68rem) {
-      section {
-        container-type: inline-size;
+    @media screen and (min-width: 48rem) {
+      .select {
+        display: block;
       }
 
       /*
@@ -474,6 +800,7 @@ const chapters = eras.flatMap((era) => era.chapters);
       .era,
       .era > ol,
       .chapter,
+      .card,
       h4,
       label {
         display: contents;
@@ -484,49 +811,15 @@ const chapters = eras.flatMap((era) => era.chapters);
         grid-area: 1 / 1 / 2 / -1;
       }
 
-      svg {
-        display: block;
-        width: 100%;
-        height: auto;
-        overflow: visible;
-      }
-
-      .filament {
-        fill: none;
-        stroke: var(--filament);
-        stroke-width: 9;
-        stroke-linecap: round;
-        opacity: 0.35;
-      }
-
-      .printed {
-        opacity: 1;
-        stroke-dasharray: 100 200;
-        stroke-dashoffset: calc(100px - var(--at) * 1px);
-      }
-
-      /* The ground covered so far: everything under the line up to the current stop. The shape is
-         1120 units wide and the stops are 200 apart. */
-      .shade {
-        fill: var(--foreground);
-        opacity: 0.14;
-        clip-path: inset(0 calc(1120px - (var(--on) - 1) * 200px) 0 0);
+      /* Clear of the current stop, which is larger than the line. */
+      .nozzle {
+        transform: translateY(-12px);
       }
 
       .drops {
         stroke: var(--filament);
         stroke-width: 1.5;
         stroke-dasharray: 2 6;
-      }
-
-      .nozzle {
-        fill: var(--filament);
-        offset-anchor: 0 0;
-        offset-rotate: 0deg;
-        offset-distance: calc(var(--at) * 1%);
-
-        /* Clear of the current stop, which is larger than the line. */
-        translate: 0 -12px;
       }
 
       /* The underline is one element that slides between columns, not a border on each. */
@@ -678,6 +971,32 @@ const chapters = eras.flatMap((era) => era.chapters);
         outline: 2px solid var(--accent);
         outline-offset: 4px;
         border-radius: 2px;
+      }
+
+      /* Between a tablet and a small laptop the labels are smaller, and wrap where they must. The
+         drawing shrinks but the stops do not, so the nozzle keeps further from them. */
+      @media (max-width: 67.99rem) {
+        h3 {
+          margin-right: 12px;
+          font-size: 1rem;
+        }
+
+        .dates,
+        .name {
+          font-size: 0.875rem;
+        }
+
+        .highlight {
+          font-size: 1rem;
+        }
+
+        .nozzle {
+          transform: translateY(-20px);
+        }
+
+        .panel {
+          gap: 32px;
+        }
       }
     }
   }

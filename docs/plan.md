@@ -88,13 +88,14 @@ the limitation and offers the LinkedIn path**, not that it submits.
 
 ## M3 — Depth and polish
 
-| id   | Item                                                                                                                                    | Status |
-| ---- | --------------------------------------------------------------------------------------------------------------------------------------- | ------ |
-| M3-1 | 1–2 short engineering case studies with verified outcomes                                                                               | Open   |
-| M3-2 | Lighthouse CI on PRs (non-gating on Performance — see [architecture.md](./architecture.md#performance-budget))                          | Open   |
-| M3-3 | Manual screen-reader pass                                                                                                               | Open   |
-| M3-4 | One React island, only if one is justified — three-part test in [architecture.md](./architecture.md#why-a-react-island-is-not-here-yet) | Open   |
-| M3-6 | Homepage career path and build-time GitHub activity graph                                                                               | Done   |
-| M3-7 | Drop `/about`, which the homepage now covers                                                                                            | Done   |
-| M3-8 | Career path as a full-width colour band, with a nozzle that travels to the current chapter                                              | Done   |
-| M3-9 | Strict linting for code, browser tests, markup and styles                                                                               | Done   |
+| id    | Item                                                                                                                                    | Status |
+| ----- | --------------------------------------------------------------------------------------------------------------------------------------- | ------ |
+| M3-1  | 1–2 short engineering case studies with verified outcomes                                                                               | Open   |
+| M3-2  | Lighthouse CI on PRs (non-gating on Performance — see [architecture.md](./architecture.md#performance-budget))                          | Open   |
+| M3-3  | Manual screen-reader pass                                                                                                               | Open   |
+| M3-4  | One React island, only if one is justified — three-part test in [architecture.md](./architecture.md#why-a-react-island-is-not-here-yet) | Open   |
+| M3-6  | Homepage career path and build-time GitHub activity graph                                                                               | Done   |
+| M3-7  | Drop `/about`, which the homepage now covers                                                                                            | Done   |
+| M3-8  | Career path as a full-width colour band, with a nozzle that travels to the current chapter                                              | Done   |
+| M3-9  | Strict linting for code, browser tests, markup and styles                                                                               | Done   |
+| M3-10 | Career path as swipeable cards on phones, its full layout from tablet width up, and named choices for screen readers                    | Done   |

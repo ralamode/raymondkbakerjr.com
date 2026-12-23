@@ -45,26 +45,29 @@ for (const colorScheme of SCHEMES) {
   test.describe(`${colorScheme} scheme`, () => {
     test.use({ colorScheme });
 
-    test('has no WCAG 2.1 AA violations', async ({ page }) => {
-      await page.goto('/');
-      const audit = () =>
-        new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
-      const { violations } = await audit();
+    for (const width of [390, 1280]) {
+      test(`has no WCAG 2.1 AA violations at ${width}px`, async ({ page }) => {
+        await page.setViewportSize({ width, height: 900 });
+        await page.goto('/');
+        const audit = () =>
+          new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+        const { violations } = await audit();
 
-      // The career path's hover areas lie over its labels, and axe skips the contrast of covered
-      // text without failing. Measure it again with them out of the way, and allow no skips.
-      await page.addStyleTag({ content: '.target { visibility: hidden }' });
-      const uncovered = await audit();
-      violations.push(
-        ...uncovered.violations,
-        ...uncovered.incomplete.filter((v) => v.id === 'color-contrast'),
-      );
+        // The career path's hover areas lie over its labels, and axe skips the contrast of covered
+        // text without failing. Measure it again with them out of the way, and allow no skips.
+        await page.addStyleTag({ content: '.target { visibility: hidden }' });
+        const uncovered = await audit();
+        violations.push(
+          ...uncovered.violations,
+          ...uncovered.incomplete.filter((v) => v.id === 'color-contrast'),
+        );
 
-      // Name the rule and the element, so a failure is actionable without opening a trace.
-      expect(
-        violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`),
-      ).toEqual([]);
-    });
+        // Name the rule and the element, so a failure is actionable without opening a trace.
+        expect(
+          violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`),
+        ).toEqual([]);
+      });
+    }
   });
 }
 
@@ -103,11 +106,11 @@ test('exposes the structure a screen reader needs', async ({ page }) => {
 test('puts every stop on the line and keeps the labels clear of each other', async ({ page }) => {
   // The stops are HTML and the line is SVG, and they only agree by arithmetic. Adding a chapter
   // without extending the line is the likely way to break it.
-  for (const width of [1088, 1280]) {
+  for (const width of [768, 1024, 1280]) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto('/');
     const off = await page.evaluate(() => {
-      const line = document.querySelector<SVGPathElement>('.filament')!;
+      const line = document.querySelector<SVGPathElement>('.drawing .filament')!;
       const toScreen = line.getScreenCTM()!;
       const length = line.getTotalLength();
       const points = Array.from({ length: 1201 }, (_, i) =>
@@ -182,60 +185,64 @@ test.describe('career path', () => {
     await expect(latest).toBeHidden();
   });
 
-  test('keeps the nozzle, underline and shade on the current chapter', async ({ page }) => {
-    // The stops' positions along the line are written out in CSS, so a changed line breaks them.
-    // Reduced motion also has to skip the animation, or these positions would be read mid-flight.
-    await page.emulateMedia({ reducedMotion: 'reduce' });
-    // Tall enough that hovering never scrolls, which would move every position.
-    await page.setViewportSize({ width: 1280, height: 1600 });
-    await page.goto('/');
-    const tip = async () => {
-      const box = await boxOf(page.locator('.nozzle'));
-      return { x: box.x + box.width / 2, y: box.y + box.height };
-    };
+  for (const width of [768, 1280]) {
+    test(`keeps the nozzle, underline and shade on the current chapter at ${width}px`, async ({
+      page,
+    }) => {
+      // The stops' positions along the line are written out in CSS, so a changed line breaks them.
+      // Reduced motion also has to skip the animation, or these positions would be read mid-flight.
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      // Tall enough that hovering never scrolls, which would move every position.
+      await page.setViewportSize({ width, height: 1600 });
+      await page.goto('/');
+      const tip = async () => {
+        const box = await boxOf(page.locator('.drawing .nozzle'));
+        return { x: box.x + box.width / 2, y: box.y + box.height };
+      };
 
-    const checkAt = async (i: number) => {
-      await expect.poll(() => underlinedColumn(page), `underline under ${i}`).toBe(i);
-      const stop = await boxOf(page.locator('.stop').nth(i));
-      const { x, y } = await tip();
-      expect(Math.abs(x - (stop.x + stop.width / 2)), `stop ${i} across`).toBeLessThan(1.5);
-      expect(y, `stop ${i} clear of the dot`).toBeLessThan(stop.y);
-      expect(stop.y - y, `stop ${i} close to the dot`).toBeLessThan(12);
+      const checkAt = async (i: number) => {
+        await expect.poll(() => underlinedColumn(page), `underline under ${i}`).toBe(i);
+        const stop = await boxOf(page.locator('.stop').nth(i));
+        const { x, y } = await tip();
+        expect(Math.abs(x - (stop.x + stop.width / 2)), `stop ${i} across`).toBeLessThan(1.5);
+        expect(y, `stop ${i} clear of the dot`).toBeLessThan(stop.y);
+        expect(stop.y - y, `stop ${i} close to the dot`).toBeLessThan(12);
 
-      const printedTo = await page.locator('.printed').evaluate((el: SVGPathElement) => {
-        const printed = 1 - parseFloat(getComputedStyle(el).strokeDashoffset) / 100;
-        const end = el.getPointAtLength(el.getTotalLength() * printed);
-        return end.matrixTransform(el.getScreenCTM() ?? undefined).x;
-      });
-      expect(Math.abs(printedTo - x), `line printed to ${i}`).toBeLessThan(1.5);
+        const printedTo = await page.locator('.drawing .printed').evaluate((el: SVGPathElement) => {
+          const printed = 1 - parseFloat(getComputedStyle(el).strokeDashoffset) / 100;
+          const end = el.getPointAtLength(el.getTotalLength() * printed);
+          return end.matrixTransform(el.getScreenCTM() ?? undefined).x;
+        });
+        expect(Math.abs(printedTo - x), `line printed to ${i}`).toBeLessThan(1.5);
 
-      // Hit testing respects the clip, so this is where the shade is, not what its style says.
-      const drawing = await boxOf(page.locator('.drawing'));
-      const shaded = await page.evaluate(
-        ([across, down]) =>
-          [-4, 4].map((dx) =>
-            document.elementsFromPoint(across + dx, down).some((el) => el.matches('.shade')),
-          ),
-        [stop.x + stop.width / 2, drawing.y + drawing.height - 12],
-      );
-      expect(shaded, `shade ends at ${i}`).toEqual([i > 0, false]);
-    };
+        // Hit testing respects the clip, so this is where the shade is, not what its style says.
+        const drawing = await boxOf(page.locator('.drawing'));
+        const shaded = await page.evaluate(
+          ([across, down]) =>
+            [-4, 4].map((dx) =>
+              document.elementsFromPoint(across + dx, down).some((el) => el.matches('.shade')),
+            ),
+          [stop.x + stop.width / 2, drawing.y + drawing.height - 12],
+        );
+        expect(shaded, `shade ends at ${i}`).toEqual([i > 0, false]);
+      };
 
-    await checkAt(5);
-    for (let i = 0; i < 6; i++) {
-      await page.locator('.target').nth(i).hover();
-      await checkAt(i);
-    }
+      await checkAt(5);
+      for (let i = 0; i < 6; i++) {
+        await page.locator('.target').nth(i).hover();
+        await checkAt(i);
+      }
 
-    // Everything returns to the chosen chapter together, and stays with a newly chosen one.
-    await page.mouse.move(0, 0);
-    await checkAt(5);
-    await page.locator('.target').nth(1).click();
-    await page.locator('.target').nth(3).hover();
-    await checkAt(3);
-    await page.mouse.move(0, 0);
-    await checkAt(1);
-  });
+      // Everything returns to the chosen chapter together, and stays with a newly chosen one.
+      await page.mouse.move(0, 0);
+      await checkAt(5);
+      await page.locator('.target').nth(1).click();
+      await page.locator('.target').nth(3).hover();
+      await checkAt(3);
+      await page.mouse.move(0, 0);
+      await checkAt(1);
+    });
+  }
 
   test('waits before following the pointer, and skips the travel on request', async ({ page }) => {
     // Without the wait, chapters crossed on the way down to the text would replace that text.
@@ -249,14 +256,9 @@ test.describe('career path', () => {
     await expect(eras).toHaveCSS('transition-duration', '0s, 0s');
   });
 
-  // Browsers leave backgrounds out of print by default, so what is behind it is paper.
-  for (const [name, media, paper] of [
-    ['a light high-contrast theme', { forcedColors: 'active', colorScheme: 'light' }, null],
-    ['a dark high-contrast theme', { forcedColors: 'active', colorScheme: 'dark' }, null],
-    ['print', { media: 'print', colorScheme: 'light' }, 'rgb(255, 255, 255)'],
-  ] as const) {
-    test(`stays visible in ${name}`, async ({ page }) => {
-      await page.emulateMedia(media);
+  for (const colorScheme of SCHEMES) {
+    test(`stays visible in a ${colorScheme} high-contrast theme`, async ({ page }) => {
+      await page.emulateMedia({ forcedColors: 'active', colorScheme });
       await page.goto('/');
       const { behind, ...parts } = await page.locator('.eras').evaluate((el) => {
         const style = (selector: string) => getComputedStyle(el.querySelector(selector)!);
@@ -269,21 +271,47 @@ test.describe('career path', () => {
           underline: underline.backgroundColor,
         };
       });
-      const ground = paper ?? behind;
       for (const [part, colour] of Object.entries(parts)) {
-        expect(colour, `${part} against ${ground}`).not.toBe(ground);
+        expect(colour, `${part} against ${behind}`).not.toBe(behind);
       }
 
-      // The narrow line is a background, which only shows if it opts out of being replaced.
+      // The cards lose their own colour here, so an edge has to show where each one ends.
       await page.setViewportSize({ width: 390, height: 900 });
-      const narrow = await page.locator('.eras').evaluate((el) => {
-        const line = getComputedStyle(el, '::before');
-        return { colour: line.backgroundColor, printed: line.printColorAdjust };
+      const narrow = await page.locator('.progress').evaluate((el) => {
+        const card = getComputedStyle(document.querySelector('.card')!);
+        return {
+          line: getComputedStyle(el.querySelector('.printed')!).stroke,
+          nozzle: getComputedStyle(el.querySelector('.nozzle')!).fill,
+          underline: getComputedStyle(el, '::after').backgroundColor,
+          edge: card.borderTopStyle === 'solid' ? card.borderTopColor : behind,
+        };
       });
-      expect(narrow.colour, `narrow line against ${ground}`).not.toBe(ground);
-      expect(narrow.printed).toBe('exact');
+      for (const [part, colour] of Object.entries(narrow)) {
+        expect(colour, `narrow ${part} against ${behind}`).not.toBe(behind);
+      }
     });
   }
+
+  test('prints every chapter, whatever the width of the paper', async ({ page }) => {
+    await page.emulateMedia({ media: 'print' });
+    await page.goto('/');
+    for (const width of [700, 1280]) {
+      await page.setViewportSize({ width, height: 900 });
+      for (const each of await page.locator('.panel').all()) await expect(each).toBeVisible();
+      const lefts = await page
+        .locator('.card')
+        .evaluateAll((cards) => cards.map((card) => card.getBoundingClientRect().left));
+      expect(new Set(lefts).size, `one column at ${width}px`).toBe(1);
+
+      // Browsers leave backgrounds out of print by default, so what is behind it is paper. The line
+      // is a background too, which only shows if it opts out of being dropped.
+      const line = await page.locator('.eras').evaluate((el) => {
+        const { backgroundColor, printColorAdjust } = getComputedStyle(el, '::before');
+        return { colour: backgroundColor, printed: printColorAdjust };
+      });
+      expect(line).toEqual({ colour: 'rgb(0, 0, 0)', printed: 'exact' });
+    }
+  });
 
   test('is settled as soon as the window becomes wide enough for the line', async ({ page }) => {
     // Animated or delayed styles would otherwise start here, with every chapter's text overlapping.
@@ -309,7 +337,7 @@ test.describe('career path', () => {
         probe.style.color = full;
         const white = getComputedStyle(probe).color;
         probe.remove();
-        return [...el.querySelectorAll('h3, .dates, .name, .highlight')]
+        return [...el.querySelectorAll('h3, h3 .dates, .name, .highlight')]
           .filter((each) => getComputedStyle(each).color === white)
           .map((each) => each.textContent.trim().split(/\s+/)[0]);
       });
@@ -387,13 +415,152 @@ test.describe('career path', () => {
     await expect(panel(page, 'opt-in CI cache')).toBeVisible();
   });
 
-  test('shows every chapter on a narrow screen', async ({ page }) => {
-    await page.setViewportSize({ width: 390, height: 900 });
+  test('names the choices and describes each one to a screen reader', async ({ page }) => {
     await page.goto('/');
-    const panels = page.locator('.panel');
-    await expect(panels).toHaveCount(6);
-    for (const each of await panels.all()) await expect(each).toBeVisible();
+    const radios = page.getByRole('group', { name: 'How I got here' }).getByRole('radio');
+    await expect(radios).toHaveCount(6);
+    // The summaries are in panels that are hidden until chosen, and must be read out regardless.
+    const summaries = await page.locator('.panel > p').allTextContents();
+    expect(new Set(summaries).size).toBe(6);
+    for (const [i, summary] of summaries.entries()) {
+      await expect(radios.nth(i)).toHaveAccessibleDescription(summary);
+    }
+  });
+
+  test('says how to move through it, in the words that fit the layout', async ({ page }) => {
+    const select = page.getByText('Select a stop to read about it.');
+    const swipe = page.getByText('Swipe through the chapters.');
+    await page.setViewportSize({ width: 768, height: 900 });
+    await page.goto('/');
+    await expect(page.getByRole('radio')).toHaveCount(6);
+    await expect(page.getByRole('navigation', { name: 'Chapters' })).toHaveCount(0);
+    await expect(select).toBeVisible();
+    await expect(swipe).toBeHidden();
+    await page.setViewportSize({ width: 767, height: 900 });
     await expect(page.getByRole('radio')).toHaveCount(0);
+    await expect(page.getByRole('navigation', { name: 'Chapters' })).toHaveCount(1);
+    await expect(select).toBeHidden();
+    await expect(swipe).toBeVisible();
+  });
+});
+
+test.describe('career path cards', () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  /** Which card is at the reading edge, and what the drawing says, all counting from 0. */
+  const state = (page: Page) =>
+    page.locator('.progress').evaluate((el) => {
+      const edge = el.getBoundingClientRect().left;
+      const middle = (each: Element) => {
+        const box = each.getBoundingClientRect();
+        return { x: box.left + box.width / 2, top: box.top, bottom: box.bottom };
+      };
+      const nozzle = middle(el.querySelector('.nozzle')!);
+      const dots = [...el.querySelectorAll('.dot')];
+      return {
+        card: [...document.querySelectorAll('.card')].findIndex(
+          (card) => Math.abs(card.getBoundingClientRect().left - edge) < 1.5,
+        ),
+        underlined: Math.round(parseFloat(getComputedStyle(el, '::after').translate)) / 100,
+        filled: dots.flatMap((dot, i) => (parseFloat(getComputedStyle(dot).r) > 8.4 ? [i] : [])),
+        nozzleOver: dots.findIndex((dot) => {
+          const { x, top } = middle(dot);
+          const gap = top - nozzle.bottom;
+          return Math.abs(x - nozzle.x) < 1 && gap > 0 && gap < 6;
+        }),
+      };
+    });
+  const at = (i: number) => ({ card: i, underlined: i, filled: [i], nozzleOver: i });
+
+  const scrollCards = (page: Page, card: number) =>
+    page.locator('.eras').evaluate((el, i) => {
+      el.scrollTo({ left: ((el.scrollWidth - el.clientWidth) * i) / 5, behavior: 'instant' });
+    }, card);
+
+  const scrollToSection = (page: Page) =>
+    page.locator('#path-heading').evaluate((el) => {
+      el.scrollIntoView();
+    });
+
+  for (const width of [320, 390, 767]) {
+    test(`start at the first chapter, and the drawing follows them at ${width}px`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 844 });
+      await page.goto('/');
+      await scrollToSection(page);
+      await expect.poll(() => state(page)).toEqual(at(0));
+      for (let i = 1; i < 6; i++) {
+        await scrollCards(page, i);
+        await expect.poll(() => state(page), `card ${i}`).toEqual(at(i));
+      }
+      await expectNoHorizontalOverflow(page);
+    });
+  }
+
+  test('can be reached by a tap or the keyboard, with the drawing still in view', async ({
+    page,
+  }) => {
+    await page.goto('/');
+    await scrollToSection(page);
+    const stops = page.getByRole('navigation', { name: 'Chapters' }).getByRole('link');
+    await expect(stops).toHaveCount(6);
+    await stops.nth(3).click();
+    await expect.poll(() => state(page)).toEqual(at(3));
+    await expect(page.locator('.progress')).toBeInViewport({ ratio: 1 });
+
+    await stops.nth(1).focus();
+    await page.keyboard.press('Enter');
+    await expect.poll(() => state(page)).toEqual(at(1));
+    await expect(page.locator('.progress')).toBeInViewport({ ratio: 1 });
+  });
+
+  test('give each stop a 44px touch target on the narrowest phone', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    await page.goto('/');
+    for (const stop of await page
+      .getByRole('navigation', { name: 'Chapters' })
+      .getByRole('link')
+      .all()) {
+      const { width, height } = await boxOf(stop);
+      expect(width).toBeGreaterThanOrEqual(44);
+      expect(height).toBeGreaterThanOrEqual(44);
+    }
+  });
+
+  test('slide into place as the page scrolls to them, unless motion is reduced', async ({
+    page,
+  }) => {
+    await page.goto('/');
+    await expect.poll(() => state(page)).toEqual(at(1));
+    await scrollToSection(page);
+    await expect.poll(() => state(page)).toEqual(at(0));
+
+    // With nothing further ahead to start from, the last card stays where it is.
+    await scrollCards(page, 5);
+    await page.evaluate(() => {
+      scrollTo(0, 0);
+    });
+    await expect.poll(() => state(page)).toEqual(at(5));
+
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.reload();
+    await page.evaluate(() => {
+      scrollTo(0, 0);
+    });
+    await scrollCards(page, 0);
+    await expect.poll(() => state(page)).toEqual(at(0));
+  });
+
+  test('name the era on every card, once to a screen reader', async ({ page }) => {
+    await page.goto('/');
+    const names = page.locator('.when');
+    await expect(names).toHaveCount(6);
+    for (const each of await names.all()) {
+      await expect(each).toBeVisible();
+      await expect(each).toHaveAttribute('aria-hidden', 'true');
+    }
+    await expect(page.getByRole('heading', { level: 3 })).toHaveCount(3);
   });
 });
 
@@ -446,7 +613,7 @@ test('gives each link a 44px touch target', async ({ page }) => {
 
 // 320px is where layouts break. 640px is the CSS viewport a 1280px window gives at 200% browser
 // zoom, which is a WCAG requirement and not merely a narrow phone.
-for (const width of [320, 375, 640, 768, 1024, 1088, 1440]) {
+for (const width of [320, 375, 640, 767, 768, 1024, 1088, 1440]) {
   test(`does not overflow horizontally at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     await page.goto('/');
