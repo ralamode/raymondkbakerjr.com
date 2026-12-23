@@ -135,7 +135,12 @@ for (const file of html) {
     ['meta description', /<meta[^>]+name=["']description["'][^>]+content=["'][^"']{10,}/i],
     ['viewport', /<meta[^>]+name=["']viewport["']/i],
     ['lang attribute', /<html[^>]+lang=["'][a-z]{2}/i],
-    ['favicon', /<link[^>]+rel=["']icon["']/i],
+    ['SVG favicon', /<link[^>]+rel=["']icon["'][^>]+href=["']\/favicon\.svg["']/i],
+    ['ICO favicon', /<link[^>]+rel=["']icon["'][^>]+href=["']\/favicon\.ico["']/i],
+    [
+      'touch icon',
+      /<link[^>]+rel=["']apple-touch-icon["'][^>]+href=["']\/apple-touch-icon\.png["']/i,
+    ],
   ]) {
     if (!re.test(doc)) fail(`${name} is missing ${label}`);
   }
@@ -143,7 +148,7 @@ for (const file of html) {
   const canonical = doc.match(/<link[^>]+rel=["']canonical["'][^>]+href=["']([^"']+)["']/i);
   if (!canonical) {
     fail(`${name} is missing a canonical link`);
-  } else if (!canonical[1].startsWith(site)) {
+  } else if (!canonical[1].startsWith(`${site}/`)) {
     fail(`${name} canonical is ${canonical[1]}, which is not on ${site}`);
   } else if (canonicals.has(canonical[1])) {
     fail(`${name} and ${canonicals.get(canonical[1])} share the canonical ${canonical[1]}`);
@@ -151,10 +156,118 @@ for (const file of html) {
     canonicals.set(canonical[1], name);
   }
 
+  // The shared card is static, but the title, description and canonical belong to each page.
+  const metadata = new Map(
+    [
+      ...doc.matchAll(
+        /<meta\b[^>]*(?:name|property)=["']([^"']+)["'][^>]*content=["']([^"']*)["']/gi,
+      ),
+    ].map(([, key, value]) => [key, value]),
+  );
+  const pageTitle = doc.match(/<title>([^<]+)<\/title>/i)?.[1];
+  const description = metadata.get('description');
+  const image = `${site}/og-image.png`;
+  const imageAlt = metadata.get('og:image:alt');
+  for (const [key, expected] of [
+    ['og:type', 'website'],
+    ['og:site_name', 'Ray Baker'],
+    ['og:title', pageTitle],
+    ['og:description', description],
+    ['og:url', canonical?.[1]],
+    ['og:image', image],
+    ['og:image:type', 'image/png'],
+    ['og:image:width', '1200'],
+    ['og:image:height', '630'],
+    ['og:image:alt', imageAlt?.trim()],
+    ['twitter:card', 'summary_large_image'],
+    ['twitter:title', pageTitle],
+    ['twitter:description', description],
+    ['twitter:image', image],
+    ['twitter:image:alt', imageAlt],
+  ]) {
+    if (!expected || metadata.get(key) !== expected) {
+      fail(`${name} has incorrect or missing ${key}`);
+    }
+  }
+
+  const themeTags = [...doc.matchAll(/<meta[^>]+name=["']theme-color["'][^>]*>/gi)];
+  for (const [scheme, color] of [
+    ['dark', '#0f1412'],
+    ['light', '#f1f6f2'],
+  ]) {
+    if (
+      !themeTags.some(
+        ([tag]) =>
+          tag.includes(`content="${color}"`) &&
+          tag.includes(`media="(prefers-color-scheme: ${scheme})"`),
+      )
+    ) {
+      fail(`${name} is missing the ${scheme} theme color`);
+    }
+  }
+
   // One h1 per document, which is both an accessibility expectation and a signal search engines
   // read. Cheap to assert here on every page rather than only where a browser test exists.
   const h1s = (doc.match(/<h1\b/gi) ?? []).length;
   if (h1s !== 1) fail(`${name} has ${h1s} <h1> element(s); expected exactly 1`);
+}
+
+// The social image is an absolute URL, so the internal-link check alone cannot verify it. Read
+// the PNG header rather than adding an image-library dependency just to check dimensions.
+for (const [name, width, height] of [
+  ['og-image.png', 1200, 630],
+  ['apple-touch-icon.png', 180, 180],
+]) {
+  const png = await readFile(join(DIST, name)).catch(() => null);
+  if (
+    !png ||
+    png.length < 24 ||
+    png.subarray(0, 8).toString('hex') !== '89504e470d0a1a0a' ||
+    png.toString('ascii', 12, 16) !== 'IHDR' ||
+    png.readUInt32BE(16) !== width ||
+    png.readUInt32BE(20) !== height
+  ) {
+    fail(`${name} is missing or is not a ${width} × ${height} PNG`);
+  }
+}
+
+const robots = await readFile(join(DIST, 'robots.txt'), 'utf8').catch(() => '');
+const robotsLines = robots.split(/\r?\n/);
+if (!robotsLines.includes(`Sitemap: ${site}/sitemap.xml`)) {
+  fail('robots.txt does not name the canonical sitemap');
+}
+if (
+  !robotsLines.includes('User-agent: *') ||
+  !robotsLines.includes('Allow: /') ||
+  /^Disallow:\s*\/\s*$/im.test(robots)
+) {
+  fail('robots.txt does not allow crawling the homepage');
+}
+const sitemap = await readFile(join(DIST, 'sitemap.xml'), 'utf8').catch(() => '');
+const locations = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(([, url]) => url);
+if (
+  locations.length !== canonicals.size ||
+  new Set(locations).size !== locations.length ||
+  locations.some((url) => !canonicals.has(url))
+) {
+  fail('sitemap.xml does not list each built canonical page exactly once');
+}
+
+// JSON-LD is inert data (not a client script), but malformed markup is useless to a crawler.
+const schema = index.match(
+  /<script\b[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/i,
+);
+try {
+  const person = JSON.parse(schema?.[1] ?? 'null');
+  if (
+    person?.['@context'] !== 'https://schema.org' ||
+    person['@type'] !== 'Person' ||
+    person.url !== `${site}/`
+  ) {
+    fail('index.html is missing the canonical Schema.org Person record');
+  }
+} catch {
+  fail('index.html contains invalid Person JSON-LD');
 }
 
 // 9. Every internal link resolves to something that exists.

@@ -98,6 +98,21 @@ A **Contact** link is planned, and will sit after LinkedIn pointing at a `/conta
 reserved for it in advance: no placeholder markup, no route, no styling hook. See
 [ADR-0003](./decisions/0003-defer-contact-form.md) and M2 in [plan.md](./plan.md).
 
+## Sharing and discovery
+
+The shared head uses the configured canonical origin for page URLs and the one static social card.
+Open Graph and X card metadata are emitted at build time: neither the social image nor a script is
+loaded into the visible page. The homepage describes its owner with a small, non-executable
+Schema.org `Person` JSON-LD record, using only the public profile links already on the page. The
+favicon and touch icon are separate from the social card.
+
+`public/sitemap.xml` contains the canonical homepage only, not the historical `/about` redirect.
+`robots.txt` points crawlers at it. When a canonical page is added, update the sitemap in the same
+change; the build-output audit checks that it agrees with the built pages. Preview indexing is a
+hosting concern (`X-Robots-Tag: noindex`, M1-6b), not a crawl prohibition in `robots.txt`. The audit
+also runs negative tests against temporary copies of the build, so the metadata checks have to
+reject a broken artifact without modifying the deployable one.
+
 ## Why a React island is not here yet
 
 React is not a dependency of this project. It is added only alongside the first island that
