@@ -536,7 +536,7 @@ test.describe('career path cards', () => {
     await scrollToSection(page);
     await expect.poll(() => state(page)).toEqual(at(0));
 
-    // With nothing further ahead to start from, the last card stays where it is.
+    // The slide belongs to the first card, so one already swiped to stays where it is.
     await scrollCards(page, 5);
     await page.evaluate(() => {
       scrollTo(0, 0);
@@ -550,6 +550,24 @@ test.describe('career path cards', () => {
     });
     await scrollCards(page, 0);
     await expect.poll(() => state(page)).toEqual(at(0));
+  });
+
+  test('come to rest in place when swiped before the section has fully arrived', async ({
+    page,
+  }) => {
+    await page.goto('/');
+    const room = await page.locator('#path-heading').evaluate((el) => {
+      return el.getBoundingClientRect().top;
+    });
+    for (const part of [0, 0.25, 0.5, 0.75]) {
+      await page.evaluate((top) => {
+        scrollTo({ top, behavior: 'instant' });
+      }, room * part);
+      for (const card of [1, 2]) {
+        await scrollCards(page, card);
+        await expect.poll(() => state(page), `card ${card} at ${part}`).toEqual(at(card));
+      }
+    }
   });
 
   test('name the era on every card, once to a screen reader', async ({ page }) => {

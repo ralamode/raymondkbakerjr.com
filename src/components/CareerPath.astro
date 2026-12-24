@@ -547,15 +547,16 @@ const nozzle = 'M-22 -60h44v26l-16 24h-12l-16-24zM-30 -74h60v14h-60z';
    *
    * `--swiped` is how many cards the row has moved, read from its scroll position. `--arriving` runs
    * from 1 to 0 as the page scrolls to the section, and starts the row one card ahead, so that it
-   * slides into place and shows that it can be moved. The drawing follows the sum of the two. The
-   * reader's own scrolling drives both; nothing plays by itself.
+   * slides into place and shows that it can be moved. The first swipe uses up whatever is left of
+   * that head start, so the row never comes to rest between two later cards. The drawing follows the
+   * sum of the two. The reader's own scrolling drives both; nothing plays by itself.
    */
   @media screen and (max-width: 47.99rem) {
     section {
       --card: min(96cqw, 28rem);
       --gap: 12px;
       --gutter: calc(50vw - 50cqw);
-      --ahead: calc(min(1, 5 - var(--swiped)) * var(--arriving));
+      --ahead: calc(max(0, 1 - var(--swiped)) * var(--arriving));
       --on: calc(1 + var(--swiped) + var(--ahead));
 
       timeline-scope: --cards;
@@ -702,7 +703,7 @@ const nozzle = 'M-22 -60h44v26l-16 24h-12l-16-24zM-30 -74h60v14h-60z';
         animation-timeline: --cards, view();
         animation-range:
           normal,
-          entry 45% entry 85%;
+          entry 45% entry 65%;
       }
     }
 

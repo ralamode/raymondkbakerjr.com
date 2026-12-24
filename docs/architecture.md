@@ -74,11 +74,11 @@ On paper, and in a wide browser without `:has()`, every chapter is listed instea
 shaded ground under it and the underline all mark the current chapter, and all are computed from its
 position, so they arrive together. On a wide screen that position is animated to the chosen stop. On
 a narrow one it is the scroll position of the cards, read by a CSS scroll timeline, and the cards
-begin one place ahead and slide back as the page scrolls to them, which shows that they move. The
-reader's scrolling drives this, so nothing plays by itself. With reduced motion the positions are
-the same, without the travel or the slide. A browser without scroll timelines shows a plain line
-above the same cards. The path sits in a full-width band of one colour, the same in both colour
-schemes.
+begin one place ahead and slide back as the page scrolls to them, which shows that they move. A
+swipe ends that slide, so a card always comes to rest in its place. The reader's scrolling drives
+this, so nothing plays by itself. With reduced motion the positions are the same, without the travel
+or the slide. A browser without scroll timelines shows a plain line above the same cards. The path
+sits in a full-width band of one colour, the same in both colour schemes.
 
 **The GitHub graph is fetched when the site is built, not when it is read.** The build reads the
 public page fragment GitHub draws its own profile graph from and writes a static SVG, so there is no
