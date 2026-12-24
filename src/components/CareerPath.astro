@@ -106,11 +106,12 @@ const eras: Era[] = [
       {
         title: 'Side project',
         highlight: '1K+ merged PRs',
-        summary: 'An open-source workout planner for youth athletes. Still in progress.',
+        summary:
+          'An open-source workout planner for youth athletes, built with AI agents. Still in progress.',
         points: [
-          'Full-stack TypeScript with React, Next.js and Postgres.',
-          'Built with Claude Code: reviewed plans for larger changes, and AI code reviews matched to risk.',
-          'Accessibility is checked in CI, so a regression fails the build.',
+          'Agents work in parallel from shared rules, and specialist agents review the riskier changes.',
+          'CI breaks the database rules on purpose to prove the tests catch it.',
+          'Full-stack TypeScript with React, Next.js and Postgres, with accessibility checked in CI.',
         ],
         link: { href: 'https://github.com/ralamode/mat-plan', text: 'See the mat-plan code' },
         y: 66,
