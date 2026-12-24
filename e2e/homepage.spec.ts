@@ -515,6 +515,19 @@ test.describe('career path cards', () => {
     await expect(page.locator('.progress')).toBeInViewport({ ratio: 1 });
   });
 
+  for (const width of [390, 767]) {
+    test(`move to a neighbour that already shows at the edge, at ${width}px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 844 });
+      await page.goto('/');
+      await scrollToSection(page);
+      const stops = page.getByRole('navigation', { name: 'Chapters' }).getByRole('link');
+      for (const i of [1, 2, 3, 4, 5, 4, 3, 2, 1, 0]) {
+        await stops.nth(i).click();
+        await expect.poll(() => state(page), `stop ${i}`).toEqual(at(i));
+      }
+    });
+  }
+
   test('give each stop a 44px touch target on the narrowest phone', async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 568 });
     await page.goto('/');

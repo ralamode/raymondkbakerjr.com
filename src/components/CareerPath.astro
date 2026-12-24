@@ -616,6 +616,11 @@ const nozzle = 'M-22 -60h44v26l-16 24h-12l-16-24zM-30 -74h60v14h-60z';
       grid-template-columns: repeat(6, 1fr);
     }
 
+    /* The stop itself responds to a tap, so the browser's own flash over the column is left out. */
+    nav a {
+      -webkit-tap-highlight-color: transparent;
+    }
+
     nav a:focus-visible {
       outline-offset: -3px;
     }
@@ -652,12 +657,15 @@ const nozzle = 'M-22 -60h44v26l-16 24h-12l-16-24zM-30 -74h60v14h-60z';
       display: contents;
     }
 
-    /* The margin keeps the drawing in view when one of its stops is followed. */
+    /* When a stop is followed, the top margin keeps the drawing in view. The end margin makes each
+       place as wide as the row, so that bringing it into view is the same as lining it up. Without
+       it a browser moves only far enough to show the card, and snapping can then pull it back. */
     .chapter {
       flex: 0 0 var(--card);
       max-width: none;
       margin: 0;
       scroll-margin-top: calc(min(100cqw, 28rem) * 0.42 + 7rem);
+      scroll-margin-inline-end: calc(var(--gutter) + 100cqw - var(--card));
       scroll-snap-align: start;
       scroll-snap-stop: always;
     }
