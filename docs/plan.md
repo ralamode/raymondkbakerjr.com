@@ -99,3 +99,4 @@ the limitation and offers the LinkedIn path**, not that it submits.
 | M3-8  | Career path as a full-width colour band, with a nozzle that travels to the current chapter                                              | Done   |
 | M3-9  | Strict linting for code, browser tests, markup and styles                                                                               | Done   |
 | M3-10 | Career path as swipeable cards on phones, its full layout from tablet width up, and named choices for screen readers                    | Done   |
+| M3-11 | LinkedIn chapters in roughly the order the work happened, with the AI work leading the last one                                         | Done   |

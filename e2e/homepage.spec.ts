@@ -344,7 +344,7 @@ test.describe('career path', () => {
 
     await expect.poll(lit).toEqual(['mat-plan', '2026–present', 'Side', '1K+']);
     await page.locator('.target').nth(4).hover();
-    await expect.poll(lit).toEqual(['LinkedIn', '2013–2026', 'Developer', '~26,000']);
+    await expect.poll(lit).toEqual(['LinkedIn', '2013–2026', 'AI', '~26,000']);
     await page.mouse.move(0, 0);
     await expect.poll(lit).toEqual(['mat-plan', '2026–present', 'Side', '1K+']);
   });
@@ -360,7 +360,7 @@ test.describe('career path', () => {
     );
 
     await page.keyboard.press('ArrowLeft');
-    await expect(page.getByRole('radio', { name: /Developer experience/ })).toBeChecked();
+    await expect(page.getByRole('radio', { name: /AI and developer experience/ })).toBeChecked();
     await expect(panel(page, 'opt-in CI cache')).toBeVisible();
     await expect(panel(page, 'workout planner')).toBeHidden();
   });
