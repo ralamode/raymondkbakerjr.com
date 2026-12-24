@@ -528,6 +528,37 @@ test.describe('career path cards', () => {
     });
   }
 
+  // Safari on iOS ignores a link to something already partly in view, after adding the row's scroll
+  // padding to it. Chromium does not, so this checks that no stop links to such a place.
+  for (const width of [320, 375, 390, 440]) {
+    test(`keep what each stop links to out of view until it is current, at ${width}px`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 844 });
+      await page.goto('/');
+      await scrollToSection(page);
+      for (const i of [0, 1, 2, 3, 4, 5]) {
+        await scrollCards(page, i);
+        await expect.poll(() => state(page)).toEqual(at(i));
+        const inView = await page.locator('.eras').evaluate((row) => {
+          const { left, right } = row.getBoundingClientRect();
+          const { scrollPaddingLeft, scrollPaddingRight } = getComputedStyle(row);
+          const links = document.querySelectorAll('nav[aria-label="Chapters"] a');
+          return [...links].flatMap((link, index) => {
+            const place = document.querySelector(link.getAttribute('href') ?? '');
+            const box = place?.getBoundingClientRect();
+            return box &&
+              box.left - Number.parseFloat(scrollPaddingLeft) < right &&
+              box.right + Number.parseFloat(scrollPaddingRight) > left
+              ? [index]
+              : [];
+          });
+        });
+        expect(inView).toEqual([i]);
+      }
+    });
+  }
+
   test('give each stop a 44px touch target on the narrowest phone', async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 568 });
     await page.goto('/');

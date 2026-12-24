@@ -203,10 +203,10 @@ const nozzle = 'M-22 -60h44v26l-16 24h-12l-16-24zM-30 -74h60v14h-60z';
             return (
               <li
                 class="chapter"
-                id={`${id}-card`}
                 data-column={column}
                 style={`--column: ${column}; --y: ${chapter.y}`}
               >
+                <span class="place" id={`${id}-card`} />
                 <div class="card">
                   {/* A card stands alone, so it repeats the heading that screen readers already have. */}
                   <p class="when" aria-hidden="true">
@@ -526,6 +526,10 @@ const nozzle = 'M-22 -60h44v26l-16 24h-12l-16-24zM-30 -74h60v14h-60z';
     margin-top: 2.5rem;
   }
 
+  .place {
+    display: none;
+  }
+
   .chapter {
     max-width: 40rem;
     margin-top: 1.5rem;
@@ -635,6 +639,8 @@ const nozzle = 'M-22 -60h44v26l-16 24h-12l-16-24zM-30 -74h60v14h-60z';
       white-space: nowrap;
     }
 
+    /* The scroll padding leaves room for exactly one card. With more, a browser may count a neighbour
+       as in view already, or move only far enough to show it, which snapping can then undo. */
     .eras {
       display: flex;
       gap: var(--gap);
@@ -642,7 +648,7 @@ const nozzle = 'M-22 -60h44v26l-16 24h-12l-16-24zM-30 -74h60v14h-60z';
       padding: 0 calc(var(--gutter) + 100cqw - var(--card)) 0 var(--gutter);
       overflow-x: auto;
       overscroll-behavior-x: contain;
-      scroll-padding-inline-start: var(--gutter);
+      scroll-padding-inline: var(--gutter) calc(var(--gutter) + 100cqw - var(--card));
       scroll-snap-type: x mandatory;
       scroll-timeline: --cards inline;
       scrollbar-width: none;
@@ -657,17 +663,27 @@ const nozzle = 'M-22 -60h44v26l-16 24h-12l-16-24zM-30 -74h60v14h-60z';
       display: contents;
     }
 
-    /* When a stop is followed, the top margin keeps the drawing in view. The end margin makes each
-       place as wide as the row, so that bringing it into view is the same as lining it up. Without
-       it a browser moves only far enough to show the card, and snapping can then pull it back. */
     .chapter {
+      position: relative;
       flex: 0 0 var(--card);
       max-width: none;
       margin: 0;
-      scroll-margin-top: calc(min(100cqw, 28rem) * 0.42 + 7rem);
-      scroll-margin-inline-end: calc(var(--gutter) + 100cqw - var(--card));
       scroll-snap-align: start;
       scroll-snap-stop: always;
+    }
+
+    /* What a stop links to: the middle of the card, which snapping then lines up. Safari on iOS
+       ignores a link to a card that already shows at the edge, and adds the scroll padding when it
+       decides whether one does. The top margin keeps the drawing in view. */
+    .place {
+      position: absolute;
+      top: 0;
+      left: 35%;
+      display: block;
+      width: 30%;
+      height: 1px;
+      scroll-margin-top: calc(min(100cqw, 28rem) * 0.42 + 7rem);
+      pointer-events: none;
     }
 
     /* It is the card that slides, not its place in the row: some browsers snap to where a place
